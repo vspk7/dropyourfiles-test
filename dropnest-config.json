@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "setupId": "f169dc29073eafb0",
+  "created": "2026-12-28T23:27:47.992Z",
+  "passphraseKind": "own",
+  "kdf": {
+    "alg": "argon2id",
+    "m": 65536,
+    "t": 2,
+    "p": 1,
+    "salt": "DpuPL7noLd+MGPzh52tJuA=="
+  },
+  "cipher": {
+    "alg": "AES-256-GCM",
+    "iv": "TdBZfms8kCQHrh7b",
+    "data": "SSWwlsklDlHzULlUBfrUxP1/+wSn9X7Sf+F/Pt+/yLfS1ukgrBiUNcdhbTi+PGs90bj22/k94Xge6VNn/Z2UPSYlTQLikgcii154ArX/mfeAfX1F3su9BPPwHoMyBxETIdgHyQCK2Os5qCdVyOAY9Q1jtRt80+bb9xxWAVKi/tb2jqs3FAE/CfMS2yZ86nj1UqjaK1JK/3/dO+vHK2FsCGahli40e78kS+l6PYdtVxhg1heQil7kcHVXDs/ACrTTEOsEvFuDPz9gTMwptHYlnR9tQqtom9loSTTQ1tV7irF1L0UVzKlgqxJQtY0MDhjHluQcM7ezZbb1Jn9rxfA2qiY42p5/cie15xa2V2FDc0s2CxywnLZ6OGRTcOY0ci+l7PDCvjxzaJl/1Xxv9orZRicp2dN0aRjbUYnWJP7iZIefbVYNi7yfagUUaYluBrE2dkpy3dYc4pJ860bs7EprspbHPpRovbx5ecMFEQQ8ur0/0FCX2O9ifaTU6G5WgSsPc6nzAibflvolVmuEdOrSwup6CAasFE5VAfgkKJFsaxqvPQZb6yfWjBocuc0y5/X/k4qVqklG49TzdwTYXVin8IcM6siZmAHfimQIJFy53GLOfnxaYFN+NvfYtwQTlJN4P15+XszhdBzygn0drgDLNuWQq4+V6dmNw+jf+k+r6z93s6J3TbDa/jPWd/rorEYvVf+gzlcex4BHhDHFY89/RtHf8lUvJdjV7yukqbIRYm43PIuRLEE4iXUzQktwIK4ecr4tjxh/0JKlM2ijt8ejnqbaWczobOoXsF0WhAx9Q7h35fwGx1+FQxAz4+Pe/KVD06D4mPDJA+H/ycv7x/Ma/xXPGCNjv+JnVtuO8q0VnonnucViuIu6wcn9Bv4VKXPOwq7borXFNV9cX2RQ5rgQoiZ+4CXK51KZukurjZWAytFZ5g7G57xlsCwpe4/mtPmRs7wFIrplPFh1o09HA0GoacSaX0Yjm+ZQI35Vhjoddxe7MGAWxQ9qpEngp/+FHoeM+ylQDZCD+iTpwFuvy4+6fLTq7ABYfoDGN2XskMX19EeWC8GDr9FzOdCfQFzu+J383qNJFSKe3WKYi3F97pdHuv8dTr+k9y8VcF3TsaIdqVT4LH9J977ay5nOJII8VCGtyeIa6Z0hrcanboyjexvXqZ+LzxDiKj0W/wCjmtF2q21JiU2R/ZJQKK0adoBTGxW4+hKhD2va2hSxdZO289EEL/KhlFijJ5NC5yxtugwegG26uiijiaFJah1IlsMjV8mQWI18UWK/IntAMBZBnQGsuhS2IUl2qeWztVgyM5Yt1/Lm82TuFGZGFRIrAxCEBQL5wWvLJ4obfEV+5X/oKEJlCEIH4MzvFgaU9qd8tC21JV0="
+  }
+}
