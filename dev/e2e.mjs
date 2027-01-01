@@ -1607,7 +1607,9 @@ await part('the recovery code', async () => {
   await N.getByLabel('Your GitHub name').fill('test-owner');
   await N.getByLabel('Name of your private files repo').fill('test files');
   ok(await N.getByText('Looks in test-owner/test files').isVisible(), 'it says where it looks for the code');
-  ok(await N.getByRole('link', { name: 'Open my code on GitHub' }).getAttribute('href') === 'https://github.com/test-owner/test%20files/blob/HEAD/.dropnest/recovery.txt', 'the link leads to the code on GitHub');
+  const back = encodeURIComponent('https://github.com/test-owner/test%20files/blob/HEAD/.dropnest/recovery.txt');
+  ok(await N.getByRole('link', { name: 'Open my code on GitHub' }).getAttribute('href') === `https://github.com/login?return_to=${back}`, 'the link leads to the code, through the sign-in page');
+  ok(await N.getByRole('link', { name: 'Sign in as test-owner' }).getAttribute('href') === `https://github.com/login?add_account=1&return_to=${back}`, 'and there is a way for who is signed in to another account');
   await shot(N, '26-recover');
   await N.getByLabel('Recovery code').fill(text.slice(0, -300));
   await btn(N, 'Open with this code').click();
@@ -1617,7 +1619,9 @@ await part('the recovery code', async () => {
   ok(await sees(N, 'What you copied is not a recovery code'), 'something else in the clipboard is noticed');
   await N.evaluate((x) => navigator.clipboard.writeText(x), text);
   await btn(N, 'Paste the code and open').click();
-  ok(await sees(N, 'The code works'), 'one button pastes the code and opens');
+  ok(await sees(N, 'Your recovery code works'), 'one button pastes the code and opens');
+  ok(await sees(N, 'The code was removed from your clipboard') && !(await N.evaluate(() => navigator.clipboard.readText())).includes('dropnest'), 'and the code is taken out of the clipboard');
+  await shot(N, '44-back-in');
   ok(await N.getByLabel('Recovery code').count() === 0, 'the code leaves the page');
   await btn(N, 'Only open my files').click();
   await view(N);
@@ -1702,7 +1706,7 @@ await part('the recovery code', async () => {
     await forgot(N, /^Use my recovery code/);
     await N.getByLabel('Recovery code').fill(text2);
     await btn(N, 'Open with this code').click();
-    ok(await sees(N, works ? 'The code works' : 'has ended or was deleted'), works ? 'the new code works' : 'the copied code is dead');
+    ok(await sees(N, works ? 'Your recovery code works' : 'has ended or was deleted'), works ? 'the new code works' : 'the copied code is dead');
   }
   fake.token = before;
   await R.context().close();
@@ -1928,7 +1932,7 @@ await part('a setup from before the new name', async () => {
       ok(await O.getByLabel('Name of your private files repo').inputValue() === 'dropnest-files', 'the old name of the files repo is suggested');
       await O.getByLabel('Recovery code').fill(was.recovery);
       await btn(O, 'Open with this code').click();
-      ok(await sees(O, 'The code works'), 'the old recovery code still opens it');
+      ok(await sees(O, 'Your recovery code works'), 'the old recovery code still opens it');
     }
     await O.context().close();
   }

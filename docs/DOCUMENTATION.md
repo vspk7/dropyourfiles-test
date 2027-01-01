@@ -302,7 +302,7 @@ The project was called dropnest until December 2026. The old name stays in `drop
 
 ## Testing and publishing changes
 
-On 29 December 2026 all 374 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
+On 29 December 2026 all 376 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
 
 | Command | What it does |
 | --- | --- |
@@ -403,6 +403,7 @@ Download your files first. Then delete the token on GitHub, and after that both 
 | "This device cannot use a passkey for locking" | The browser or system lacks a function the lock needs | Update both, or use your words |
 | The GitHub app opens on a phone | The phone gives GitHub links to the app | Open "Did the GitHub app open instead?", copy the link, and paste it in a new tab |
 | "GitHub refused the token" | The token has expired or was deleted | "Start again with a new token" |
+| GitHub shows 404 for your recovery code | This browser is signed in to another GitHub account | Press "Sign in as ..." under the button |
 | "GitHub cannot find this" | Wrong owner or repo name, or the token does not reach the repo | Check both names, and edit the token on GitHub |
 | "The files repo is public" | Someone made the repo public | Make it private in Settings, General, Danger Zone |
 | "This browser could not start the lock" | Often `.nojekyll` is missing from the site repo | Add the empty file and commit |
@@ -414,9 +415,9 @@ Download your files first. Then delete the token on GitHub, and after that both 
 
 The project is new and should be treated as a trial.
 
-**Tried on the real GitHub:** the token check, the first save, the config file, dropping a PDF, making a passkey and saving its file.
+**Tried on the real GitHub:** the token check, the first save, the config file, dropping a PDF, making a passkey and saving its file, and opening the page with a recovery code.
 
-**Not tried there yet:** the recovery code, changing the passphrase, shutting others out, a file over 25 MiB, moving to a fresh repo, and conflicts between two devices. Firefox, Safari and a screen reader are also open.
+**Not tried there yet:** changing the passphrase, shutting others out, a file over 25 MiB, moving to a fresh repo, and conflicts between two devices. Firefox, Safari and a screen reader are also open.
 
 **Not built:** resuming an upload after the page was closed, several nests on one site, cleaning Git history, and other languages.
 
