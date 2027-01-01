@@ -122,16 +122,16 @@ You need a GitHub account with two-step login and a current version of Chrome, E
 
 The easy way: open [the project's page](https://kvsp7.github.io/dropyourfiles/). It takes you to the right place on GitHub for each step. By hand:
 
-1. On GitHub, open the project and press **Fork**, then "Create fork".
+1. On GitHub, open the project and press **Fork**, then "Create fork". You can choose another name; then use that name in the address in step 3.
 2. In your fork, open Settings, Pages. Choose the branch `main` and the folder `/ (root)`, and press Save.
 3. Wait a minute or two, then open `https://YOUR-NAME.github.io/dropyourfiles/`.
 
 ### Part 2: follow the five steps on the page
 
 1. **Make sure this site is yours.** Check the address and press "This is my site".
-2. **Make a private repo for the files.** The page suggests `my-drops`. It must be Private.
+2. **Make a private repo for the files.** The page suggests `my-drops`, but any name works: type your own in the box "Name of the files repo". It must be Private.
 3. **Make a token for that repo only.**
-   - Under "Repository access" pick "Only select repositories" and choose the files repo.
+   - Under "Repository access" pick "Only select repositories" and choose the files repo. "Copy repo name" on the page copies its name for the search box.
    - "Contents" must say "Read and write".
    - Choose how long the token works: 1, 3 or 6 months, 1 year, or never ending. Paste it on the page and press "Check the token".
 4. **Choose your lock.** Take the six random words (recommended), your own passphrase, or a passkey only. Write the words down and type them back. The recovery code is already ticked. File encryption is optional.
@@ -177,7 +177,7 @@ This move has not been tried on the real GitHub yet. If step 4 gives an error, r
 
 ### Update the page
 
-Your copy never updates by itself. In your fork on GitHub, press "Sync fork", then "Update branch". **Never press "Discard commits"**: that would remove your config and passkey files. Then press "Check my setup" on the page.
+Your copy never updates by itself. "Check my setup" tells you when the project has a newer version. In your fork on GitHub, press "Sync fork", then "Update branch". **Never press "Discard commits"**: that would remove your config and passkey files. Then press "Check my setup" on the page.
 
 ## Passphrase, passkeys and recovery code
 
@@ -207,7 +207,7 @@ A passkey is saved on your device, or in an account such as Google or iCloud. Th
 
 ### Recovery code
 
-Setup saves the code in the private files repo as `.dropnest/recovery.txt`, unless you untick it. If you forget your words, log in to GitHub, copy the code, paste it on the page and get new words.
+Setup saves the code in the private files repo as `.dropnest/recovery.txt`, unless you untick it. If you forget your words, log in to GitHub, copy the code, press "Paste the code and open" on the page, and get new words.
 
 The code is worth as much as the token. Whoever can open your GitHub account can use it. There is none when files are encrypted or when other people can open the files repo.
 
@@ -302,7 +302,7 @@ The project was called dropnest until December 2026. The old name stays in `drop
 
 ## Testing and publishing changes
 
-On 29 December 2026 all 360 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
+On 29 December 2026 all 370 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
 
 | Command | What it does |
 | --- | --- |

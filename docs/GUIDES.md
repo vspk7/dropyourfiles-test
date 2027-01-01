@@ -89,7 +89,7 @@ a rename, run setup again from the new address. A passkey made for the old addre
 
 ## Updating
 
-Your copy never updates by itself. To update: open your fork on GitHub, press "Sync fork", then "Update
+Your copy never updates by itself. "Check my setup" tells you when there is a newer version. To update: open your fork on GitHub, press "Sync fork", then "Update
 branch". **Never press "Discard commits"**: that would remove your config and passkey files. Then press
 "Check my setup" on the page.
 

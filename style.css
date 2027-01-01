@@ -55,6 +55,13 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .tick { display: flex; gap: .6rem; font-weight: 400; margin: .75rem 0; }
 .note { min-height: 1.5rem; margin: 0 0 .5rem; overflow-wrap: anywhere; }
 .note:empty { min-height: 0; margin: 0; }
+.busy::before {
+  content: ''; display: inline-block; width: 1em; height: 1em; margin-right: .5em; vertical-align: -.15em;
+  box-sizing: border-box; border: 2px solid var(--faint); border-top-color: var(--act); border-radius: 50%;
+  animation: turn .8s linear infinite;
+}
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .busy::before { animation-duration: 4s; } }
 .bad { color: var(--bad); }
 .good { color: var(--good); }
 .warn { background: var(--warn); padding: .75rem 1rem; border-radius: .3rem; overflow-wrap: anywhere; }

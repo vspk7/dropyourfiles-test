@@ -11,7 +11,7 @@ import { S } from './settings.js';
 import { setupScreen } from './setup.js';
 import { startScreen } from './start.js';
 import { checkPrivate, dropFiles, importFileKey, newJob } from './store.js';
-import { fill, h, unb64, utf8, when } from './util.js';
+import { fill, h, tell, unb64, utf8, when } from './util.js';
 
 const page = document.getElementById('page');
 const isLocal = /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(location.hostname);
@@ -123,9 +123,9 @@ function unlockScreen(config, why) {
     seen.textContent = 'Show';
     let s = null;
     try {
-      note.textContent = withKey ? 'Waiting for your passkey…' : 'Making the key…';
-      const secret = withKey && !isKey ? (await openWithPasskey(config)).secret : await openConfig(config, typed, (p) => { note.textContent = `Making the key… ${Math.round(p * 100)}%`; });
-      note.textContent = 'Asking GitHub…';
+      tell(note, withKey ? 'Waiting for your passkey…' : 'Making the key…');
+      const secret = withKey && !isKey ? (await openWithPasskey(config)).secret : await openConfig(config, typed, (p) => tell(note, `Making the key… ${Math.round(p * 100)}%`));
+      tell(note, 'Asking GitHub…');
       s = await makeSession(secret, config);
       if (!go.isConnected) { s.gh.stop(); return; } // the user went on to setup meanwhile
       enter(s);

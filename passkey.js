@@ -23,7 +23,7 @@ function screen(title, ...intro) {
   el.addEventListener('keydown', watch);
   el.addEventListener('pointerdown', watch);
   return {
-    button: (label, run) => runButton(label, run, '', () => el),
+    button: (label, run, cls = '') => runButton(label, run, cls, () => el),
     // open: this step holds the opened token, so the page does not wait here forever.
     step(open, ...content) {
       holding = open;
@@ -161,23 +161,32 @@ export function recoverScreen(config) {
   p.step(false,
     h('h2', {}, '1. Copy the code'),
     field('Your GitHub name', owner), field('Name of your private files repo', repo), where,
-    h('p', {}, 'Log in if GitHub asks. Then copy the whole text; GitHub has a copy button above it. "Page not found" means that the name is wrong, that this is another account, or that there is no code.'),
-    h('h2', {}, '2. Paste it here'),
-    h('div', { class: 'field' }, h('label', { for: 'code' }, 'Recovery code'), code),
-    p.button('Open with this code', async (say) => {
-      const secret = { ...await openRecovery(code.value), setupId: config.setupId };
-      code.value = '';
-      say('Asking GitHub…');
-      let s;
-      try { s = await makeSession(secret, config); } catch (e) {
-        throw e.kind === 'auth' ? new Error('The token in this code has ended or was deleted. Go back and run setup again with a new token. Your files stay.') : e;
-      }
-      p.step(true, h('h2', {}, 'The code works'),
-        h('p', {}, 'Make new words now, or you will need the code again next time.'),
-        p.button('Make new words', async () => { s.gh.stop(); await wordsStep(p, config, secret); }),
-        h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: () => enter(s) }, 'Only open my files'),
-          h('button', { type: 'button', class: 'quiet', onclick: async (e) => {
-            try { await navigator.clipboard.writeText(' '); e.target.textContent = 'Clipboard cleared'; } catch { e.target.textContent = 'Could not clear it. Copy any other text instead.'; }
-          } }, 'Clear the code from the clipboard')));
-    }));
+    h('p', {}, 'Log in if GitHub asks. Press the copy button above the code, and come back here. "Page not found" means that the name is wrong, that this is another account, or that there is no code.'),
+    h('h2', {}, '2. Open your files with it'),
+    p.button('Paste the code and open', async (say) => {
+      let text;
+      try { text = await navigator.clipboard.readText(); } catch { throw new Error('The browser did not allow that. Paste the code into the box below.'); }
+      if (!/dropnest-recovery-/.test(text)) throw new Error('What you copied is not a recovery code. On GitHub, press the copy button above the code. Then try again.');
+      code.value = text;
+      await open(say);
+    }),
+    h('div', { class: 'field' }, h('label', { for: 'code' }, 'Or paste it here by hand'), code),
+    p.button('Open with this code', open, 'quiet'));
+
+  async function open(say) {
+    const secret = { ...await openRecovery(code.value), setupId: config.setupId };
+    code.value = '';
+    say('Asking GitHub…');
+    let s;
+    try { s = await makeSession(secret, config); } catch (e) {
+      throw e.kind === 'auth' ? new Error('The token in this code has ended or was deleted. Go back and run setup again with a new token. Your files stay.') : e;
+    }
+    p.step(true, h('h2', {}, 'The code works'),
+      h('p', {}, 'Make new words now, or you will need the code again next time.'),
+      p.button('Make new words', async () => { s.gh.stop(); await wordsStep(p, config, secret); }),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: () => enter(s) }, 'Only open my files'),
+        h('button', { type: 'button', class: 'quiet', onclick: async (e) => {
+          try { await navigator.clipboard.writeText(' '); e.target.textContent = 'Clipboard cleared'; } catch { e.target.textContent = 'Could not clear it. Copy any other text instead.'; }
+        } }, 'Clear the code from the clipboard')));
+  }
 }

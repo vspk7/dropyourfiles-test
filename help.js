@@ -26,6 +26,9 @@ const QA = [
     'No. Keep the page open until the drop is done. If you only switch to another tab, a running upload finishes before the page locks.'],
   [`Do my files disappear after ${S.EXPIRE_DAYS} days?`,
     'No. An expired drop is only marked. You decide whether to remove it. Press "Keep" if it should not expire.'],
+  ['How do I get updates?',
+    'Press "Check my setup". It says when the project has a newer version. Then open your copy on GitHub, press "Sync fork" and "Update branch". Your passphrase, passkeys and files stay.',
+    'Never press "Discard commits": that removes your config and passkey files.'],
   ['What happens when the token ends?',
     'The page can no longer open your files, but they stay in the repo. Press "Forgot your passphrase?", then "Start again with a new token". You get new words, and you add your passkeys again.'],
 ];

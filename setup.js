@@ -7,7 +7,7 @@ import { questions } from './help.js';
 import { loadFrame, makePasskey, openConfig, passkeyPossible, sealConfig, sealRecovery, tidy, usualRepo } from './lock.js';
 import { loadLists, pickWords, weaknesses } from './passphrase.js';
 import { importFileKey, listDrops, loadState, setRecovery } from './store.js';
-import { b64, day, count, fill, h, rand, saveToDisk, unb64 } from './util.js';
+import { b64, day, count, fill, h, rand, saveToDisk, tell, unb64 } from './util.js';
 
 export const out = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
 export const field = (label, input, hint) => h('div', { class: 'field' },
@@ -29,7 +29,7 @@ export function secretField(label, box, hint) {
 // scope() gives the part of the page that must not change meanwhile.
 export function runButton(label, run, cls, scope) {
   const note = h('p', { class: 'note', role: 'status' });
-  const say = (text, bad) => { note.className = bad ? 'note bad' : 'note'; note.textContent = text; };
+  const say = (text, bad) => tell(note, text, bad);
   const b = h('button', { type: 'button', class: cls, onclick: async () => {
     // Nothing there can change while the answers are being checked.
     const off = [...scope().querySelectorAll('button, input, select')].filter((x) => !x.disabled);
@@ -162,7 +162,7 @@ export function setupScreen(oldConfig) {
   const repo = input('repo', { value: usualRepo(oldConfig) });
   step('Make a private repo for the files', (el) => {
     fill(el,
-      h('p', {}, out('https://github.com/new?name=my-drops&visibility=private', 'Open GitHub\'s "new repository" page'), '. Pick ', h('strong', {}, 'Private'), ' and press "Create repository". Leave the rest as it is.'),
+      h('p', {}, out('https://github.com/new?name=my-drops&visibility=private', 'Open GitHub\'s "new repository" page'), '. Keep the name my-drops or choose your own, pick ', h('strong', {}, 'Private'), ', and press "Create repository". If you chose your own name, type it below.'),
       field('Owner (your GitHub user name)', owner),
       field('Name of the files repo', repo, 'DropYourFiles keeps a README.md with a list of your drops in this repo. Use a new repo, not one with a README you care about.'),
       action('Next', async () => {
@@ -187,7 +187,13 @@ export function setupScreen(oldConfig) {
   const until = input('until', { type: 'date' });
   const endBox = field('The token ends on', until);
   const forever = h('p', { class: 'warn', hidden: true }, 'A token that never ends works until you delete it on GitHub. If someone gets in one day, no date stops them. Choose this only with a strong passphrase or a passkey.');
+  const repoName = h('strong');
+  const copyName = h('button', { type: 'button', class: 'quiet', onclick: async () => {
+    try { await navigator.clipboard.writeText(repo.value); copyName.textContent = 'Copied'; } catch { copyName.textContent = 'Could not copy'; }
+    setTimeout(() => { copyName.textContent = 'Copy repo name'; }, 3000);
+  } }, 'Copy repo name');
   function buildLink() {
+    repoName.textContent = repo.value;
     link.href = `https://github.com/settings/personal-access-tokens/new?name=DropYourFiles&description=DropYourFiles+file+drop&target_name=${encodeURIComponent(owner.value)}&expires_in=${life.value}&contents=write`;
     const never = life.value === 'none';
     endBox.hidden = never;
@@ -201,7 +207,8 @@ export function setupScreen(oldConfig) {
       field('How long should the token work?', life, 'When it ends, you make a new one and set up again. Your files stay.'), forever,
       h('ol', { class: 'plain' },
         h('li', {}, link, '. Name, lifetime and permission should be filled in already.'),
-        h('li', {}, 'Under "Repository access" pick ', h('strong', {}, 'Only select repositories'), ' and choose your files repo.'),
+        h('li', {}, 'Under "Repository access" pick ', h('strong', {}, 'Only select repositories'), '. Then press "Select repositories", paste the name ', repoName, ', and choose it.',
+          h('div', { class: 'row' }, copyName)),
         h('li', {}, 'Under permissions, "Contents" must say ', h('strong', {}, 'Read and write'), '. Nothing else needs changing.'),
         h('li', {}, 'Press "Generate token", copy it, and paste it here.')),
       field('Token', token, 'It starts with github_pat_. It stays in this page\'s memory until it is locked.'),

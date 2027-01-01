@@ -72,6 +72,12 @@ export function put(el, ...kids) {
   }
   return el;
 }
+// The line under a button. A text that ends with "…" means "please wait": it gets a turning circle instead.
+export function tell(el, text, bad) {
+  const busy = !bad && /…( \d+%)?$/.test(text || '');
+  el.className = bad ? 'note bad' : busy ? 'note busy' : 'note';
+  el.textContent = busy ? text.replace('…', '') : text;
+}
 export const fill = (el, ...kids) => { el.replaceChildren(); return put(el, ...kids); };
 
 // An action that needs a second press. It goes back to its first label after 8 seconds.

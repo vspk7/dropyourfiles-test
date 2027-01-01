@@ -10,7 +10,7 @@ import { current, inUse, lock, stayUnlocked, work } from './session.js';
 import {
   dropFiles, expired, fetchFile, historyRewritten, listDrops, loadState, markGot, newJob, recoveryState, removeExpired, removeFiles, saveEdit, setKeep, setRecovery, uploadsFor,
 } from './store.js';
-import { clock, count, fill, h, saveToDisk, size, twoPress, utf8, when } from './util.js';
+import { clock, count, fill, h, saveToDisk, size, tell, twoPress, utf8, when } from './util.js';
 import { openZip, pack, squeezedShare } from './zip.js';
 
 const HISTORY = 'Git history still keeps a copy. For a true wipe, delete the whole files repo on GitHub.';
@@ -18,7 +18,7 @@ const HISTORY = 'Git history still keeps a copy. For a true wipe, delete the who
 // A status line, and a runner that turns every failure into plain words on that line.
 function status() {
   const el = h('p', { class: 'note', role: 'status' });
-  const say = (text, bad) => { el.className = bad ? 'note bad' : 'note'; el.textContent = text; };
+  const say = (text, bad) => tell(el, text, bad);
   const run = (job) => work(async () => {
     try { return await job(say); } catch (e) {
       if (e.kind === 'locked' || e.name === 'AbortError') return undefined;
@@ -99,11 +99,11 @@ export function mainScreen(s) {
     fill(setup, h('h2', { tabIndex: -1 }, 'Check my setup'), st.el, list, access, recovery);
     setup.querySelector('h2').focus();
     await st.run(async (say) => {
-      say('Checking…');
+      say('Checking your setup…');
       const all = await checkAll(s);
       say('');
       fill(list, all.map((c) => h('li', { class: c.ok === true ? 'good' : c.ok === false ? 'bad' : 'unsure' },
-        h('strong', {}, `${c.name}: ${c.ok === true ? 'passed' : c.ok === false ? 'failed' : 'look at this'}`), h('span', {}, c.text),
+        h('strong', {}, `${c.name}: ${c.ok === true ? 'passed' : c.ok === false ? 'failed' : 'look at this'}`), h('span', {}, c.text), c.link ? h('p', {}, h('a', { href: c.link[0], target: '_blank', rel: 'noopener noreferrer' }, c.link[1])) : null,
         c.rows ? h('details', {}, h('summary', {}, 'Fingerprint of each site file'),
           h('ul', { class: 'prints' }, c.rows.map(([sum, path]) => h('li', {}, h('strong', {}, path), h('code', {}, sum))))) : null)));
       if (!s.demo) await recoveryBox(s, recovery);
@@ -187,7 +187,12 @@ async function recoveryBox(s, el) {
     el.querySelector('.note').textContent = done;
   }) }, label);
   const on = (label) => act(label, () => turnOn(s), 'Saved in your private files repo.');
-  const off = act('Turn it off', () => setRecovery(s, null), 'Turned off. The history of the files repo still holds the old code. If someone may have seen it, choose "Shut everyone else out".');
+  const yes = act('Yes, turn it off', () => setRecovery(s, null), 'Turned off. The history of the files repo still holds the old code. If someone may have seen it, choose "Shut everyone else out".');
+  const keep = h('button', { type: 'button', class: 'quiet', onclick: () => { sure.hidden = true; off.hidden = false; off.focus(); } }, 'Keep it');
+  const sure = h('div', { class: 'warn', hidden: true },
+    h('p', {}, `Without the code, a ${s.kind === 'passkey' ? 'lost passkey' : 'forgotten passphrase'} means setting up again with a new token${s.kind === 'passkey' ? '' : ', unless you have a passkey'}. Your files stay. Turn it off?`),
+    h('div', { class: 'row' }, keep, yes));
+  const off = h('button', { type: 'button', class: 'link', onclick: () => { off.hidden = true; sure.hidden = false; keep.focus(); } }, 'Turn it off');
   fill(el, title, st.el,
     now === 'off' ? [
       h('p', {}, 'Off. If you forget your passphrase, you need a new token. With a recovery code in your private files repo, logging in to GitHub is enough to get back in.'),
@@ -197,7 +202,7 @@ async function recoveryBox(s, el) {
       now === 'on' ? h('p', { class: 'good' }, 'On. If you forget your passphrase, press "Forgot your passphrase?" on the unlock screen.')
         : h('p', { class: 'bad' }, 'The code in your files repo belongs to an older token and does not work.'),
       names && !alone ? h('p', { class: 'warn' }, SHARED + ' Remove them from the repo, then choose "Shut everyone else out". That ends every copy of the code.') : null,
-      h('div', { class: 'row' }, now === 'old' && alone ? on('Renew it') : null, off),
+      h('div', { class: 'row' }, now === 'old' && alone ? on('Renew it') : null, off), sure,
     ]);
 }
 

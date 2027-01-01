@@ -30,6 +30,12 @@ export function apiServer(fake, site) {
       res.end();
       return;
     }
+    if (req.url === '/repos/kvsp7/dropyourfiles/contents/SHA256SUMS') { // the project itself, asked without a token
+      const text = fake.set.newer ? 'a newer list\n' : readFileSync(new URL('../SHA256SUMS', import.meta.url), 'utf8');
+      res.writeHead(req.headers.authorization ? 400 : 200, cors);
+      res.end(text);
+      return;
+    }
     const chunks = [];
     try { for await (const c of req) chunks.push(c); } catch { return; }
     const isBlob = req.method === 'POST' && req.url.endsWith('/git/blobs');

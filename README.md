@@ -44,27 +44,33 @@ You do this once.
 
 ### 1. Put the page online
 
-1. **[Fork this repository](../../fork)** and press **Create fork**. Keep the name `dropyourfiles`.
+1. **[Fork this repository](../../fork)** and press **Create fork**. You can keep the name
+   `dropyourfiles` or choose your own.
 2. In your fork, open **Settings → Pages**.
 3. Under **Build and deployment**, set **Source** to *Deploy from a branch*, choose the branch `main` and the
    folder `/ (root)`, and press **Save**.
 4. Wait one to two minutes, then open `https://YOUR-USERNAME.github.io/dropyourfiles/`.
-   If GitHub shows a 404 page, wait a little longer and reload.
+   If you chose another name for the fork, use that name in the address. If GitHub shows a 404 page, wait a little longer and reload.
 
 ### 2. Create the private repository for your files
 
 On your new page, confirm that the site is yours, then follow the link to create a repository:
 
-1. Keep the suggested name `my-drops`.
+1. Choose a name. The form suggests `my-drops`, but any name works.
 2. Set the visibility to **Private**. Do not add any files.
-3. Press **Create repository**, return to your page, and press **Next**.
+3. Press **Create repository** and return to your page.
+4. If you chose your own name, type it in the box **Name of the files repo**. Then press **Next**.
+
+> [!IMPORTANT]
+> The repository must be **Private**. In a public one, everyone could see your files.
 
 ### 3. Create an access token
 
 1. Choose how long the token should work: 1, 3 or 6 months, 1 year, or never ending. When it ends, you make a
    new one, and your files stay. A token that never ends is convenient, but works until you delete it.
 2. Follow the link. GitHub's token form opens with the name, lifetime and permission filled in.
-3. Under **Repository access**, choose **Only select repositories** and select `my-drops`.
+3. Under **Repository access**, choose **Only select repositories**, and select the repository you
+   created in step 2. **Copy repo name** on your page copies its name, so you can paste it into GitHub's search.
 4. Under **Permissions**, check that **Contents** is set to **Read and write**.
 5. Press **Generate token**, copy the token, paste it into your page, and press **Check the token**.
 
@@ -83,6 +89,10 @@ On your new page, confirm that the site is yours, then follow the link to create
    the passphrase and your passkeys. No recovery code is available in this mode.
 4. Press **Lock the token**.
 
+> [!IMPORTANT]
+> **Write your passphrase down** before you continue, and keep it somewhere safe.
+
+> [!NOTE]
 > **Why six words?** The encrypted token is stored in a public repository, so anyone can download it and try
 > passphrases without limit. The encryption is only as strong as the passphrase. Six words picked at random
 > from a list of 7,776 give about 2 × 10²³ combinations. At a million guesses per second, that would take
@@ -98,6 +108,24 @@ Your page is ready. Unlock it with your passphrase on any device. To unlock with
 choose **Add a passkey on this device** on the unlock screen.
 
 If something does not work, see [Troubleshooting](docs/DOCUMENTATION.md#troubleshooting).
+
+## Updating
+
+> [!TIP]
+> ### Check my setup
+> Unlock your page and press **Check my setup**. It tells you when a new version is available, and whether
+> your token, repository and files are in order.
+
+To install a new version:
+
+1. Open your fork on GitHub.
+2. Press **Sync fork**, then **Update branch**.
+3. Wait a few minutes, and reload your page with Ctrl+Shift+R (Cmd+Shift+R on a Mac).
+
+Your passphrase, passkeys and files are kept.
+
+> [!CAUTION]
+> **Do not press "Discard commits".** It would delete the configuration and passkey files in your fork.
 
 ## How it works
 
@@ -130,16 +158,8 @@ The full threat model, and how to report a vulnerability, are in [SECURITY.md](S
 
 ## Development
 
-The app is plain JavaScript with no framework and no build step.
-
-```sh
-node dev/server.mjs        # serve locally
-node dev/unit.mjs          # unit tests
-node dev/e2e.mjs           # browser tests (requires Playwright and OpenSSL)
-node dev/make-hashes.mjs   # update SHA256SUMS after changing a site file
-```
-
-Bug reports and pull requests are welcome.
+The app is plain JavaScript with no framework and no build step. To run or test it, see the
+[documentation](docs/DOCUMENTATION.md#testing-and-publishing-changes). Bug reports and pull requests are welcome.
 
 ## License
 

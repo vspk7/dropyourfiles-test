@@ -122,6 +122,20 @@ async function siteFiles() {
     : `All ${rows.length} files match. A site changed by an attacker could fake this line, so compare the list below with the official release.`), rows };
 }
 
+// Compares this copy with the project's own. The question goes out without the token.
+async function newest() {
+  const name = 'Newest version';
+  const own = await fetch('./SHA256SUMS', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
+  const theirs = await fetch(`${S.API}/repos/${S.PROJECT}/contents/SHA256SUMS`, {
+    cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Accept: 'application/vnd.github.raw+json' },
+  }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
+  if (!own || !theirs) return line(name, null, 'It could not be checked now. Try again later.');
+  if (own.trim() === theirs.trim()) return line(name, true, 'Yes, this copy is up to date.');
+  const site = siteRepo();
+  return { ...line(name, null, 'The project has a different version, probably a newer one. To update: open your copy on GitHub, press "Sync fork", then "Update branch". Never press "Discard commits": that removes your config and passkey files. If you changed the code yourself, this line is normal.'),
+    link: site ? [`https://github.com/${site.owner}/${site.repo}`, 'Open my copy on GitHub'] : null };
+}
+
 export async function checkAll(s) {
   const out = [];
   const step = async (name, run) => {
@@ -157,6 +171,7 @@ export async function checkAll(s) {
       passkey: 'A passkey. It answers only on this web address.',
     }[s.kind] + (s.kind === 'passkey' ? '' : s.both ? ' A passkey opens it too.' : ' You can add a passkey on the unlock screen.')));
   }
+  if (!s.demo) await step('Newest version', newest);
   await step('Site files match their list', siteFiles);
   return out;
 }
