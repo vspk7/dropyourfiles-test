@@ -7,7 +7,7 @@ import { loadLists, pickWords } from './passphrase.js';
 import { S } from './settings.js';
 import { field, githubLink, input, placeConfig, placeFile, runButton, secretField, setupScreen } from './setup.js';
 import { RECOVERY } from './store.js';
-import { fill, h } from './util.js';
+import { copyButton, fill, h } from './util.js';
 
 function screen(title, ...intro) {
   const area = h('div');
@@ -29,7 +29,7 @@ function screen(title, ...intro) {
       holding = open;
       watch();
       fill(area, ...content);
-      area.querySelector('input, button')?.focus();
+      [...area.querySelectorAll('input, button, a.press')].find((x) => !x.closest('details:not([open])'))?.focus();
     },
     place(config, text) {
       this.step(false, h('h2', {}, 'Put the new config file on your site'), h('p', {}, text), placeConfig(config, () => el));
@@ -83,8 +83,8 @@ async function wordsStep(p, config, secret) {
   roll();
   const old = config.passphraseKind === 'passkey' ? null : config; // a passkey-only setup starts anew
   p.step(true, shown,
-    h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: roll }, 'Give me another')),
-    h('p', {}, 'Write it on paper or save it in a password manager now. Do not take a screenshot.'),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: roll }, 'Give me another'), copyButton('Copy the words', () => words)),
+    h('p', {}, 'Save it in a password manager or write it on paper now, before you go on. Do not take a screenshot.'),
     secretField('Type it back, to prove you have it', again).el,
     p.button('Lock with these words', async (say) => {
       if (tidy(again.value, 'generated') !== words) throw new Error('What you typed back is not the same as the six words.');
@@ -147,31 +147,45 @@ export function newWordsScreen(config) {
 
 export function recoverScreen(config) {
   const p = screen(config.passphraseKind === 'passkey' ? 'Get back in without your passkey' : 'Get back in without your passphrase',
-    h('p', {}, 'This works on any device where you can log in to GitHub, if you have a recovery code. Setup saves one unless you turned it off. If you have none, go back and run setup again with a new token. Your files stay.'));
+    h('p', {}, 'Your recovery code is in your private files repo. Fetch it, and you are back in.'));
   const site = siteRepo();
   const owner = input('rowner', { value: site?.owner || '', oninput: () => link() });
   const repo = input('rrepo', { value: usualRepo(config), oninput: () => link() });
   const where = h('div');
+  const from = h('strong');
   const code = h('textarea', { id: 'code', rows: 4, autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' });
+  const names = h('details', { class: 'fold', open: !owner.value }, h('summary', {}, 'Looks in ', from, '. Another repo?'),
+    field('Your GitHub name', owner), field('Name of your private files repo', repo));
+  const byHand = h('details', { class: 'fold' }, h('summary', {}, 'Paste it by hand instead'),
+    h('div', { class: 'field' }, h('label', { for: 'code' }, 'Recovery code'), code),
+    p.button('Open with this code', open, 'quiet'));
   function link() {
-    const at = [owner.value, repo.value].map((x) => encodeURIComponent(x.trim()));
-    fill(where, at.every(Boolean) ? githubLink(`https://github.com/${at.join('/')}/blob/HEAD/${RECOVERY}`, 'Open my recovery code on GitHub', 'If the app does not show the code, come back here and copy the link.') : null);
+    const at = [owner.value.trim(), repo.value.trim()];
+    from.textContent = at.map((x) => x || '?').join('/');
+    fill(where, at.every(Boolean) ? githubLink(`https://github.com/${at.map(encodeURIComponent).join('/')}/blob/HEAD/${RECOVERY}`, 'Open my code on GitHub', 'If the app does not show the code, come back here and copy the link.') : null);
   }
   link();
   p.step(false,
     h('h2', {}, '1. Copy the code'),
-    field('Your GitHub name', owner), field('Name of your private files repo', repo), where,
-    h('p', {}, 'Log in if GitHub asks. Press the copy button above the code, and come back here. "Page not found" means that the name is wrong, that this is another account, or that there is no code.'),
-    h('h2', {}, '2. Open your files with it'),
+    h('p', {}, 'GitHub opens. Log in if it asks, press the ', h('strong', {}, 'copy button'), ' above the code, and come back.'),
+    names, where,
+    h('h2', {}, '2. Open your files'),
     p.button('Paste the code and open', async (say) => {
       let text;
-      try { text = await navigator.clipboard.readText(); } catch { throw new Error('The browser did not allow that. Paste the code into the box below.'); }
+      try { text = await navigator.clipboard.readText(); } catch {
+        byHand.open = true;
+        throw new Error('The browser did not allow that. Paste the code into the box below.');
+      }
       if (!/dropnest-recovery-/.test(text)) throw new Error('What you copied is not a recovery code. On GitHub, press the copy button above the code. Then try again.');
       code.value = text;
       await open(say);
     }),
-    h('div', { class: 'field' }, h('label', { for: 'code' }, 'Or paste it here by hand'), code),
-    p.button('Open with this code', open, 'quiet'));
+    byHand,
+    h('details', { class: 'fold' }, h('summary', {}, 'GitHub says "Page not found"?'),
+      h('ul', {},
+        h('li', {}, 'You may be logged in to another GitHub account.'),
+        h('li', {}, 'The name of the files repo may be different. Change it in step 1.'),
+        h('li', {}, 'There may be no code: it was turned off, or your files are encrypted. Then go back and choose "Start again with a new token". Your files stay.'))));
 
   async function open(say) {
     const secret = { ...await openRecovery(code.value), setupId: config.setupId };

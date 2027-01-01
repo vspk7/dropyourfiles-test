@@ -96,7 +96,9 @@ div.warn { margin-bottom: 1rem; }
 .steps > li.open::before { background: var(--tag); border-color: var(--tag); color: var(--on-tag); font-weight: 700; }
 .steps > li.done::before { content: "✓"; border-color: var(--good); color: var(--good); }
 .steps > li.later h2 { color: var(--soft); font-weight: 400; }
-details.app { margin-bottom: 1rem; }
+details.app, .fold { margin-bottom: 1rem; }
+.fold summary { padding: .25rem 0; cursor: pointer; color: var(--soft); overflow-wrap: anywhere; }
+.fold[open] { padding-bottom: .25rem; }
 .steps .back { display: none; }
 .steps > li.done h2 { margin-bottom: .1rem; }
 .steps > li.done .back { display: block; }

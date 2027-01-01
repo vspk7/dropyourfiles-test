@@ -7,7 +7,7 @@ import { questions } from './help.js';
 import { loadFrame, makePasskey, openConfig, passkeyPossible, sealConfig, sealRecovery, tidy, usualRepo } from './lock.js';
 import { loadLists, pickWords, weaknesses } from './passphrase.js';
 import { importFileKey, listDrops, loadState, setRecovery } from './store.js';
-import { b64, day, count, fill, h, rand, saveToDisk, tell, unb64 } from './util.js';
+import { b64, copyButton, day, count, fill, h, rand, saveToDisk, tell, unb64 } from './util.js';
 
 export const out = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
 export const field = (label, input, hint) => h('div', { class: 'field' },
@@ -188,10 +188,7 @@ export function setupScreen(oldConfig) {
   const endBox = field('The token ends on', until);
   const forever = h('p', { class: 'warn', hidden: true }, 'A token that never ends works until you delete it on GitHub. If someone gets in one day, no date stops them. Choose this only with a strong passphrase or a passkey.');
   const repoName = h('strong');
-  const copyName = h('button', { type: 'button', class: 'quiet', onclick: async () => {
-    try { await navigator.clipboard.writeText(repo.value); copyName.textContent = 'Copied'; } catch { copyName.textContent = 'Could not copy'; }
-    setTimeout(() => { copyName.textContent = 'Copy repo name'; }, 3000);
-  } }, 'Copy repo name');
+  const copyName = copyButton('Copy repo name', () => repo.value);
   function buildLink() {
     repoName.textContent = repo.value;
     link.href = `https://github.com/settings/personal-access-tokens/new?name=DropYourFiles&description=DropYourFiles+file+drop&target_name=${encodeURIComponent(owner.value)}&expires_in=${life.value}&contents=write`;
@@ -273,8 +270,8 @@ export function setupScreen(oldConfig) {
       again.type = 'password';
       if (kind === 'generated') {
         fill(area, words,
-          h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: roll }, 'Give me another')),
-          h('p', {}, 'Write it on paper or save it in a password manager now. Do not take a screenshot.'),
+          h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: roll }, 'Give me another'), copyButton('Copy the words', () => done.words)),
+          h('p', {}, 'Save it in a password manager or write it on paper now, before you go on. Do not take a screenshot.'),
           secretField('Type it back, to prove you have it', again).el);
       } else if (kind === 'own') {
         fill(area,

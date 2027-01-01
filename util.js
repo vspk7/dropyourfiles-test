@@ -97,6 +97,14 @@ export function twoPress(label, sure, run, cls = 'quiet', what = '') {
   return b;
 }
 
+export function copyButton(label, get) {
+  const b = h('button', { type: 'button', class: 'quiet', 'aria-live': 'polite', onclick: async () => {
+    try { await navigator.clipboard.writeText(get()); b.textContent = 'Copied'; } catch { b.textContent = 'Could not copy'; }
+    setTimeout(() => { b.textContent = label; }, 3000);
+  } }, label);
+  return b;
+}
+
 // Hands a file to the browser to save. The type is always generic, so nothing opens in the site.
 export function saveToDisk(blob, name) {
   const url = URL.createObjectURL(new Blob([blob], { type: 'application/octet-stream' }));
