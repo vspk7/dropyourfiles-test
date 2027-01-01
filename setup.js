@@ -59,6 +59,10 @@ export function githubLink(href, label, why) {
       h('p', {}, 'Then open a new tab in this browser, hold the address bar, choose Paste, and go.'))];
 }
 
+// Only GitHub can end its own sign-in, so this leads to its page for that.
+export const signOut = () => h('p', { class: 'small' }, 'Not your own device? When you are done, ',
+  h('a', { href: 'https://github.com/logout', target: '_blank', rel: 'noopener noreferrer' }, 'sign out of GitHub'), '. Lock DropYourFiles too.');
+
 // Puts one small file on the site. The page itself cannot: its token must never be able to change
 // the site. So GitHub opens with the file filled in, and the user only commits it. A file that is
 // there already cannot be filled in by a link, so then the text is copied and pasted.

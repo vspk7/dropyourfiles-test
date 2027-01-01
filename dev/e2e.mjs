@@ -1625,6 +1625,7 @@ await part('the recovery code', async () => {
   await btn(N, 'Paste the code and open').click();
   ok(await sees(N, 'Your recovery code works'), 'one button pastes the code and opens');
   ok(await sees(N, 'The code was removed from your clipboard') && !(await N.evaluate(() => navigator.clipboard.readText())).includes('dropnest'), 'and the code is taken out of the clipboard');
+  ok(await N.getByRole('link', { name: 'sign out of GitHub' }).getAttribute('href') === 'https://github.com/logout', 'who is on a borrowed device is led to the sign-out');
   await shot(N, '44-back-in');
   ok(await N.getByLabel('Recovery code').count() === 0, 'the code leaves the page');
   ok(await sees(N, 'It opens test-owner/test-files') && !(await N.getByText('made by another setup').count()), 'it says which repo the code opens');
@@ -1651,6 +1652,8 @@ await part('the recovery code', async () => {
   await shot(N, '42-new-words');
   await N.locator('#again').fill(fresh);
   await btn(N, 'Lock with these words').click();
+  await N.getByText('Put the new config file on your site').waitFor();
+  ok(await N.getByRole('link', { name: 'sign out of GitHub' }).isVisible(), 'and again after the new file is saved');
   await btn(N, 'Is it in place?').waitFor({ timeout: 40000 });
   const d = await download(N, () => btn(N, 'Download dropnest-config.json').click());
   config = d.bytes.toString();

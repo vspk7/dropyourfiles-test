@@ -302,7 +302,7 @@ The project was called dropnest until December 2026. The old name stays in `drop
 
 ## Testing and publishing changes
 
-On 29 December 2026 all 379 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
+On 29 December 2026 all 381 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
 
 | Command | What it does |
 | --- | --- |
@@ -392,6 +392,10 @@ No. A free GitHub account is enough.
 ### How do I stop using it?
 
 Download your files first. Then delete the token on GitHub, and after that both repos.
+
+### I used someone else's device. How do I leave no trace?
+
+The easiest way is to open the page in a private (incognito) window from the start. Closing that window signs you out of GitHub and forgets the page. If you used a normal window, press "Lock" on the page and sign out at `github.com/logout`. Files you downloaded stay on the device, so delete them.
 
 ## Troubleshooting
 

@@ -5,7 +5,7 @@ import { siteRepo } from './checks.js';
 import { makePasskey, openConfig, openRecovery, openWithPasskey, passkeyKey, passkeyPossible, passkeysOf, sealConfig, sealForPasskey, tidy, usualRepo } from './lock.js';
 import { loadLists, pickWords } from './passphrase.js';
 import { S } from './settings.js';
-import { field, githubLink, input, placeConfig, placeFile, runButton, secretField, setupScreen } from './setup.js';
+import { field, githubLink, input, placeConfig, placeFile, runButton, secretField, setupScreen, signOut } from './setup.js';
 import { RECOVERY } from './store.js';
 import { copyButton, fill, h } from './util.js';
 
@@ -34,7 +34,7 @@ function screen(title, ...intro) {
       [...area.querySelectorAll('input, button, a.press')].find((x) => !x.closest('details:not([open])'))?.focus();
     },
     place(config, text) {
-      this.step(false, h('h2', {}, 'Put the new config file on your site'), h('p', {}, text), placeConfig(config, () => el));
+      this.step(false, h('h2', {}, 'Put the new config file on your site'), h('p', {}, text), placeConfig(config, () => el), this.signedIn ? signOut() : null);
     },
     placePasskey(config, key) {
       this.step(false, h('h2', {}, 'It works. Now save it on your site'),
@@ -179,6 +179,7 @@ export function recoverScreen(config) {
   p.step(false,
     h('h2', {}, '1. Copy the code'),
     h('p', {}, 'GitHub opens. Sign in if it asks, press the ', h('strong', {}, 'copy button'), ' above the code, and come back.'),
+    h('p', { class: 'small' }, 'Not your own device? Open this page in a private (incognito) window first. When you close that window, you are signed out of GitHub.'),
     names, where,
     h('h2', {}, '2. Open your files'),
     p.button('Paste the code and open', async (say) => {
@@ -218,6 +219,7 @@ export function recoverScreen(config) {
         if (await wipe()) wiped(); else fill(clean, 'It could not be cleared. Copy any other text instead.');
       } }, 'Remove it'));
     }
+    p.signedIn = true; // to GitHub, to fetch the code
     p.head('You are back in', h('p', { class: 'good' }, 'Your recovery code works. It opens ', h('strong', {}, `${secret.owner}/${secret.repo}`), '.'),
       other ? h('p', { class: 'warn' }, 'This code was made by another setup. Are these the files that belong to this page? If not, go back: new words would connect this page to the wrong repo, and its own files would no longer open here.') : null);
     p.step(true,
@@ -231,6 +233,6 @@ export function recoverScreen(config) {
       h('h2', {}, 'Or go straight to your files'),
       h('p', {}, 'Your old passphrase stays. If you do not remember it, you need the code again next time.'),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: () => enter(s) }, 'Only open my files')),
-      clean);
+      clean, signOut());
   }
 }
