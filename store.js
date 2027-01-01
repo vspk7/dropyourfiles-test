@@ -44,7 +44,7 @@ const isTable = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const strings = (x) => Array.isArray(x) && x.every((s) => typeof s === 'string');
 
 function readShape(j) {
-  const bad = () => { throw new Error('The list DropYourFiles keeps in the files repo (index.json in the folder .dropyourfiles or .dropnest) is damaged. Nothing was changed. On GitHub, open that file\'s history and restore an earlier version.'); };
+  const bad = () => { throw new Error('The list DropYourFiles keeps in the files repo (index.json in its own folder) is damaged. Nothing was changed. On GitHub, open that file\'s history and restore an earlier version.'); };
   if (!isTable(j) || j.v !== 1 || !isTable(j.drops) || !isTable(j.split)) bad();
   if (j.zips !== undefined && !isTable(j.zips)) bad();
   // JSON.parse makes "__proto__" an ordinary own name; these copies keep it that way.

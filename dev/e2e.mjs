@@ -1602,7 +1602,7 @@ await part('the recovery code', async () => {
   await R.locator('.sheet h2', { hasText: 'Recovery code' }).scrollIntoViewIfNeeded();
   await shot(R, '25-recovery-on');
   const text = read(RECOVERY);
-  ok(/dropnest-recovery-1\./.test(text) && !/github_pat/.test(text) && !text.includes(who.token), 'the file does not show the token itself');
+  ok(/dropyourfiles-recovery-1\./.test(text) && !/dropnest/.test(text) && !/github_pat/.test(text) && !text.includes(who.token), 'the file does not show the token itself');
   ok(read('README.md').includes('(.dropyourfiles/recovery.txt)'), 'the list on GitHub links to it');
   await view(R);
   ok(!(await R.getByText('recovery', { exact: false }).first().isVisible()), 'it is not shown among the drops');
@@ -1627,7 +1627,7 @@ await part('the recovery code', async () => {
   await N.evaluate((x) => navigator.clipboard.writeText(x), text);
   await btn(N, 'Paste the code and open').click();
   ok(await sees(N, 'Your recovery code works'), 'one button pastes the code and opens');
-  ok(await sees(N, 'The code was removed from your clipboard') && !(await N.evaluate(() => navigator.clipboard.readText())).includes('dropnest'), 'and the code is taken out of the clipboard');
+  ok(await sees(N, 'The code was removed from your clipboard') && !(await N.evaluate(() => navigator.clipboard.readText())).includes('-recovery-1'), 'and the code is taken out of the clipboard');
   ok(await N.getByRole('link', { name: 'sign out of GitHub' }).getAttribute('href') === 'https://github.com/logout', 'who is on a borrowed device is led to the sign-out');
   await shot(N, '44-back-in');
   ok(await N.getByLabel('Recovery code').count() === 0, 'the code leaves the page');

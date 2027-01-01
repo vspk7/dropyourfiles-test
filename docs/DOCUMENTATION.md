@@ -298,7 +298,7 @@ The project has about 3,400 lines of plain JavaScript, no framework and no build
 
 ### Names that must not change
 
-The project was called dropnest until the end of 2026. Setups from that time keep `dropnest-config.json`, `dropnest-passkey-N.json` and the folder `.dropnest`, and the page still reads them, so do not rename them by hand. The old name also stays in the recovery code and in labels inside `lock.js` and `store.js`. Changing those would lock everyone out.
+The project was called dropnest until the end of 2026. Setups from that time keep `dropnest-config.json`, `dropnest-passkey-N.json` and the folder `.dropnest`, and the page still reads them, so do not rename them by hand. Recovery codes from that time still work too. The old name also stays in labels inside `lock.js` and `store.js`. Changing those would lock everyone out.
 
 ## Testing and publishing changes
 

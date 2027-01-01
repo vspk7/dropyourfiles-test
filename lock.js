@@ -210,7 +210,7 @@ export async function openWithPasskey(c) {
 // worth as much as the token: whoever reads it is in. It is kept only in the private files repo,
 // and never when files are encrypted. Deleting the token on GitHub makes every copy of it useless.
 
-const CODE = 'dropnest-recovery-1.';
+const CODE = `${S.NAME}-recovery-1.`; // codes from before 2027 start with dropnest-recovery-1.
 const RECOVERY = utf8('dropnest-recovery|1');
 export async function sealRecovery(secret) {
   if (secret.fileKey) fail('With file encryption on there is no recovery code: GitHub could read it, and with it your files.');
@@ -220,7 +220,7 @@ export async function sealRecovery(secret) {
 }
 export async function openRecovery(text) {
   const wrong = 'This is not a complete recovery code. Copy the whole file from GitHub and paste it again.';
-  const code = text.match(/dropnest-recovery-1\.([\w-]+)/)?.[1];
+  const code = text.match(/(?:dropyourfiles|dropnest)-recovery-1\.([\w-]+)/)?.[1];
   if (!code) fail(wrong);
   let all;
   try { all = unb64(code.replace(/-/g, '+').replace(/_/g, '/')); } catch { fail(wrong); }

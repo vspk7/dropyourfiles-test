@@ -188,7 +188,7 @@ export function recoverScreen(config) {
         byHand.open = true;
         throw new Error('The browser did not allow that. Paste the code into the box below.');
       }
-      if (!/dropnest-recovery-/.test(text)) throw new Error('What you copied is not a recovery code. On GitHub, press the copy button above the code. Then try again.');
+      if (!/(dropyourfiles|dropnest)-recovery-/.test(text)) throw new Error('What you copied is not a recovery code. On GitHub, press the copy button above the code. Then try again.');
       code.value = text;
       await open(say);
     }),
