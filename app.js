@@ -68,7 +68,7 @@ export async function route(why = '') {
     const damaged = e instanceof SyntaxError || !/^(The site answered|Failed to fetch|Load failed|NetworkError)/.test(e.message);
     show(wordmark(), h('section', { class: 'sheet' },
       h('h1', {}, damaged ? 'The config file cannot be used' : 'The config file could not be loaded'),
-      h('p', { class: 'bad' }, e instanceof SyntaxError ? 'dropnest-config.json on this site is damaged.' : e.message),
+      h('p', { class: 'bad' }, e instanceof SyntaxError ? 'The config file on this site is damaged.' : e.message),
       h('div', { class: 'row' },
         h('button', { type: 'button', onclick: () => route() }, 'Try again'),
         h('button', { type: 'button', class: 'quiet', onclick: () => setupScreen(null) }, 'Run setup'))));
@@ -83,7 +83,7 @@ export async function route(why = '') {
 // What a page keeps in memory while it is unlocked.
 export async function makeSession(secret, config) {
   const s = {
-    gh: makeGitHub(secret), setupId: secret.setupId, expires: secret.expires, kind: config.passphraseKind, both: passkeysOf(config).length > 0,
+    gh: makeGitHub(secret), setupId: secret.setupId, names: config.names, expires: secret.expires, kind: config.passphraseKind, both: passkeysOf(config).length > 0,
     readmeList: !!secret.readmeList, fileKey: secret.fileKey ? await importFileKey(unb64(secret.fileKey)) : null,
     recovery: secret.fileKey ? null : {
       make: () => sealRecovery(secret),

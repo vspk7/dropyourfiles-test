@@ -124,7 +124,7 @@ export async function makePasskey() {
 // Everything readable in the file is bound into the lock, so editing any of it makes unlock fail.
 function bound(c) {
   const head = ['dropnest', c.v, c.setupId, c.created, c.passphraseKind];
-  const more = c.files ? [`files:${c.files}`] : []; // absent in setups from before 2027
+  const more = ['files', 'names'].filter((k) => c[k]).map((k) => `${k}:${c[k]}`); // absent in setups from before 2027
   return utf8((c.passphraseKind === 'passkey'
     ? [...head, c.passkey.credId, c.passkey.salt, ...more]
     : [...head, c.kdf.m, c.kdf.t, c.kdf.p, c.kdf.salt, ...(c.changed ? [c.changed] : []), ...more]).join('|'));
@@ -136,10 +136,11 @@ const aesKey = (raw, use) => crypto.subtle.importKey('raw', raw, 'AES-GCM', fals
 // how: { kind: 'generated' | 'own', passphrase } or { kind: 'passkey', passkey, secret }
 // old: the config file whose words are being changed. The passkeys are bound to its id and date, so
 // both stay and the passkeys keep working.
-export async function sealConfig(secret, how, onProgress, old) {
+export async function sealConfig(secret, how, onProgress, old, names = old ? old.names : S.NAME) {
   const now = new Date().toISOString();
   const c = { v: 1, setupId: old?.setupId || hex(rand(8)), created: old?.created || now, passphraseKind: how.kind };
   if (old) c.changed = now;
+  if (names) c.names = names; // tells how the passkey files and the recovery code are called
   if (secret.fileKey) c.files = 'encrypted'; // only a hint for the unlock screen: then there is no recovery code
   let raw;
   if (how.kind === 'passkey') {
@@ -226,9 +227,8 @@ export async function openRecovery(text) {
   return openUp({ iv: b64(all.subarray(32, 44)), data: b64(all.subarray(44)) }, null, all.subarray(0, 32), RECOVERY, wrong);
 }
 
-// The project was called dropnest until 29 December 2026. That name lives on in the labels above, in
-// the file names dropnest-*.json and in the folder .dropnest: changing it there would lock everyone
-// out who set it up before. Only the usual name of the files repo differs between old and new.
+// The project was called dropnest until the end of 2026. That name lives on in the labels above:
+// changing it there would lock everyone out. Setups from then also keep their file names (settings.js).
 export const usualRepo = (c) => (c && c.created < '2026-12-28T12' ? 'dropnest-files' : 'my-drops');
 
 export function checkConfig(c) {
@@ -239,7 +239,7 @@ export function checkConfig(c) {
   } else if (c.passphraseKind === 'generated' || c.passphraseKind === 'own') checkKdf(c.kdf);
   else fail(BAD_FILE);
   if (c.changed !== undefined && typeof c.changed !== 'string') fail(BAD_FILE);
-  if (c.files !== undefined && c.files !== 'encrypted') fail(BAD_FILE);
+  if ((c.files !== undefined && c.files !== 'encrypted') || (c.names !== undefined && c.names !== S.NAME)) fail(BAD_FILE);
   // A damaged passkey part must not keep the passphrase from working.
   if (c.backup && !goodPasskey(c.backup)) delete c.backup;
   return c;

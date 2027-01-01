@@ -6,7 +6,7 @@ import { makePasskey, openConfig, openRecovery, openWithPasskey, passkeyKey, pas
 import { loadLists, pickWords } from './passphrase.js';
 import { S } from './settings.js';
 import { field, githubLink, input, placeConfig, placeFile, runButton, secretField, setupScreen, signOut } from './setup.js';
-import { RECOVERY } from './store.js';
+import { recoveryPath } from './store.js';
 import { copyButton, fill, h } from './util.js';
 
 function screen(title, ...intro) {
@@ -39,7 +39,7 @@ function screen(title, ...intro) {
     placePasskey(config, key) {
       this.step(false, h('h2', {}, 'It works. Now save it on your site'),
         h('p', {}, 'The passkey counts once this small file is on your site. Your passphrase stays the same.'),
-        placeFile(`dropnest-passkey-${config.free}.json`, JSON.stringify({ v: 1, setupId: config.setupId, ...key }) + '\n',
+        placeFile(`${S.NAME}-passkey-${config.free}.json`, JSON.stringify({ v: 1, setupId: config.setupId, ...key }) + '\n',
           (now) => now.cipher?.iv === key.cipher.iv, () => el));
     },
   };
@@ -90,7 +90,7 @@ async function wordsStep(p, config, secret) {
     secretField('Type it back, to prove you have it', again).el,
     p.button('Lock with these words', async (say) => {
       if (tidy(again.value, 'generated') !== words) throw new Error('What you typed back is not the same as the six words.');
-      const next = await sealConfig(secret, { kind: 'generated', passphrase: words }, (x) => say(`Locking… ${Math.round(x * 100)}%`), old);
+      const next = await sealConfig(secret, { kind: 'generated', passphrase: words }, (x) => say(`Locking… ${Math.round(x * 100)}%`), old, config.names);
       say('Testing the lock…');
       await openConfig(next, words);
       if (old?.backup) next.backup = old.backup;
@@ -168,7 +168,7 @@ export function recoverScreen(config) {
     from.textContent = at.map((x) => x || '?').join('/');
     // GitHub shows "not found" for a private repo unless the right account is signed in, so the way leads
     // through its sign-in page. Who is signed in already goes straight on.
-    const file = encodeURIComponent(`https://github.com/${at.map(encodeURIComponent).join('/')}/blob/HEAD/${RECOVERY}`);
+    const file = encodeURIComponent(`https://github.com/${at.map(encodeURIComponent).join('/')}/blob/HEAD/${recoveryPath(config)}`);
     fill(where, at.every(Boolean) ? [
       githubLink(`https://github.com/login?return_to=${file}`, 'Open my code on GitHub', 'If the app does not show the code, come back here and copy the link.'),
       h('p', { class: 'small' }, 'GitHub shows 404? Then this browser is signed in to another account. ',

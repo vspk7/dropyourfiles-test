@@ -43,7 +43,7 @@ export function runButton(label, run, cls, scope) {
 }
 
 // "Download the config file and put it on the site." The last step of every change to the lock.
-export const placeConfig = (config, scope) => placeFile('dropnest-config.json', JSON.stringify(config, null, 2) + '\n',
+export const placeConfig = (config, scope) => placeFile(`${S.NAME}-config.json`, JSON.stringify(config, null, 2) + '\n',
   (now) => now.setupId === config.setupId && now.cipher?.iv === config.cipher.iv && now.backup?.cipher?.iv === config.backup?.cipher.iv, scope);
 
 // A phone gives a tapped GitHub link to the GitHub app, which cannot always show the page. An
@@ -295,7 +295,7 @@ export function setupScreen(oldConfig) {
     // Saves the code, or takes away the one of an older token. A failure must not stop the setup.
     async function recovery(secret, say) {
       if (secret.fileKey) return 'encrypted';
-      const s = { gh: done.gh, fileKey: null };
+      const s = { gh: done.gh, fileKey: null, names: S.NAME };
       try {
         if (!recBox.checked) { await setRecovery(s, null); return 'off'; }
         const who = await people(s);
@@ -317,7 +317,7 @@ export function setupScreen(oldConfig) {
         done.plain ? h('p', { class: 'warn' }, `This repo already holds ${count(done.plain, 'file')} without encryption. They stay readable for GitHub. Only new drops are encrypted.`) : null,
         h('label', { class: 'tick' }, listBox, 'Still keep a readable list of file names in the repo\'s README. GitHub can then see the names, not the contents.'),
         h('details', { open: done.sealed }, h('summary', {}, 'I already have encrypted files in this repo'),
-          h('p', {}, 'Then this setup needs the old key. ', oldConfig ? 'It is taken from the config file that is on the site now. If another setup encrypted this repo, pick its config file here.' : 'Pick your old dropnest-config.json.'),
+          h('p', {}, 'Then this setup needs the old key. ', oldConfig ? 'It is taken from the config file that is on the site now. If another setup encrypted this repo, pick its config file here.' : 'Pick your old config file.'),
           field('Old config file', oldFile),
           secretField('Old passphrase (leave empty for a passkey)', oldPass).el),
       ] : null);

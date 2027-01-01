@@ -4,7 +4,7 @@ import { h } from './util.js';
 
 const QA = [
   ['How do I change my passphrase?',
-    'Unlock, press "Check my setup", then "Change my passphrase". Write the six new words down and type them back. GitHub opens: replace the text of dropnest-config.json with the new one, and press "Commit changes".',
+    'Unlock, press "Check my setup", then "Change my passphrase". Write the six new words down and type them back. GitHub opens, and the page tells you what to do there.',
     'Your token, passkeys, recovery code and files stay as they are.'],
   ['Can I choose my own password?',
     `Yes, during setup: "Choose your own", with at least ${S.OWN_MIN} characters. Six random words are safer, because anyone can try guesses against the locked token. "Change my passphrase" always gives six random words.`],

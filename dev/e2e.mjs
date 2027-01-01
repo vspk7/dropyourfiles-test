@@ -18,12 +18,14 @@ const fake = new FakeGitHub(who);
 
 // ---- servers; settings.js can be handed out with smaller numbers ----
 let config = null;
+let oldConfig = null;
 let tweak = {};
 let keyFiles = {};
 let noUnderscore = false;
 const site = siteServer(async (name) => {
-  if (name === 'dropnest-config.json') return config;
-  if (/^dropnest-passkey-/.test(name)) return keyFiles[name] ?? null;
+  if (name === 'dropyourfiles-config.json') return config;
+  if (name === 'dropnest-config.json') return oldConfig; // the name from before 2027
+  if (/^(dropyourfiles|dropnest)-passkey-/.test(name)) return keyFiles[name] ?? null;
   if (name === 'sw-test.js') return '';
   if (noUnderscore && /(^|\/)_/.test(name)) return null;
   if (name === 'settings.js' && Object.keys(tweak).length) {
@@ -79,7 +81,7 @@ const until = async (fn, ms = 10000) => { const end = Date.now() + ms; for (;;) 
 const download = async (page, click) => { const [d] = await Promise.all([page.waitForEvent('download'), click()]); return { name: d.suggestedFilename(), bytes: readFileSync(await d.path()) }; };
 const paths = () => [...fake.files().keys()].sort();
 const content = (p) => Buffer.from(fake.blobs.get(fake.files().get(p)) || []);
-const index = () => JSON.parse(content('.dropnest/index.json').toString());
+const index = () => JSON.parse(content('.dropyourfiles/index.json').toString());
 const readme = () => content('README.md').toString();
 const messages = () => fake.history().map((c) => fake.commits.get(c).message);
 const F = (name, body, mimeType = 'application/octet-stream') => ({ name, mimeType, buffer: Buffer.from(body) });
@@ -112,7 +114,7 @@ async function finishSetup(page) {
   await btn(page, 'Lock the token').click();
   await btn(page, 'Is it in place?').waitFor({ timeout: 40000 });
   if (await page.getByText('Do it by hand', { exact: true }).isVisible()) await page.getByText('Do it by hand', { exact: true }).click();
-  const d = await download(page, () => btn(page, 'Download dropnest-config.json').click());
+  const d = await download(page, () => btn(page, 'Download dropyourfiles-config.json').click());
   config = d.bytes.toString();
   return d;
 }
@@ -228,8 +230,9 @@ await part('setup and token checks', async () => {
   await A.getByLabel('Encrypt files and their names').uncheck();
   await shot(A, '30-setup-recovery');
   const d = await finishSetup(A);
-  ok(await sees(A, 'saved in your private files repo') && paths().includes('.dropnest/recovery.txt'), 'setup saves the recovery code by itself');
-  ok(d.name === 'dropnest-config.json', 'the config file has the right name');
+  ok(await sees(A, 'saved in your private files repo') && paths().includes('.dropyourfiles/recovery.txt'), 'setup saves the recovery code by itself');
+  ok(d.name === 'dropyourfiles-config.json', 'the config file has the right name');
+  ok(JSON.parse(config).names === 'dropyourfiles' && !paths().some((p) => /dropnest/.test(p)), 'nothing in a new setup carries the old name');
   const c = JSON.parse(config);
   ok(!config.includes('github_pat') && !config.includes(who.repo) && !config.includes(who.owner), 'the config file shows neither token nor repo name');
   ok(Buffer.from(c.cipher.data, 'base64').length === 1024 + 16, 'the locked part has a fixed size');
@@ -634,7 +637,7 @@ await part('keep, expiry, removal, search', async () => {
   // Make some drops look old.
   const ix = index();
   for (const n of ['race', 'shaky', 'words']) ix.drops[n].created = new Date(Date.now() - 8 * 86400000).toISOString();
-  await fake.outsider('.dropnest/index.json', utf8(JSON.stringify(ix)));
+  await fake.outsider('.dropyourfiles/index.json', utf8(JSON.stringify(ix)));
   await btn(A, 'Refresh').click();
   await sees(A, '2 drops expired');
   ok(paths().includes('shaky/1.txt'), 'expired drops are listed, not removed by themselves');
@@ -746,18 +749,18 @@ await part('a files repo that gets full', async () => {
 await part('damage and rewritten history', async () => {
   await unlock(A); // a new session, so the limit of saves per minute starts afresh
   await view(A);
-  const good = content('.dropnest/index.json');
+  const good = content('.dropyourfiles/index.json');
   const n = messages().length;
   let i = 0;
   for (const bad of ['{ no', '[]', '{"v":2}', '{"v":1,"drops":[],"split":{}}', '{"v":1,"drops":{},"split":{"a/b":{"size":1,"parts":"x"}}}']) {
-    await fake.outsider('.dropnest/index.json', utf8(bad)); i++;
+    await fake.outsider('.dropyourfiles/index.json', utf8(bad)); i++;
     await btn(A, 'Refresh').click();
     if (await A.getByText('is damaged. Nothing was changed').first().waitFor().then(() => true)) passed++;
     await A.getByRole('tab', { name: 'Drop your files' }).click();
     await view(A).catch(() => {});
   }
   ok(messages().length === n + i, 'a damaged index (5 shapes) is refused and never replaced by an empty one');
-  await fake.outsider('.dropnest/index.json', good);
+  await fake.outsider('.dropyourfiles/index.json', good);
   await btn(A, 'Refresh').click();
   await until(async () => !(await A.getByText('is damaged').first().isVisible().catch(() => false)));
   ok(!(await A.getByText('history of the files repo was rewritten').isVisible()), 'normal outside saves give no history warning');
@@ -1112,7 +1115,7 @@ await part('setup on a github.io address', async () => {
   const made = config;
   config = null;
   const link = new URL(await G.getByRole('link', { name: 'Open GitHub to save it' }).getAttribute('href'));
-  ok(link.origin + link.pathname === 'https://github.com/test-owner/dropnest/new/main' && link.searchParams.get('filename') === 'dropnest-config.json' && link.searchParams.get('value') === made, 'GitHub opens with the config file filled in');
+  ok(link.origin + link.pathname === 'https://github.com/test-owner/dropnest/new/main' && link.searchParams.get('filename') === 'dropyourfiles-config.json' && link.searchParams.get('value') === made, 'GitHub opens with the config file filled in');
   ok(link.href.length < 6000, 'and the address is not too long', link.href.length);
   await shot(G, '05-commit');
   await btn(G, 'Is it in place?').click();
@@ -1127,7 +1130,7 @@ await part('setup on a github.io address', async () => {
     document.querySelector('#try')?.remove();
     const el = h('div', { id: 'try' }); el.append(...[placeFile(n, t, () => true, () => el)].flat(9).filter(Boolean)); document.body.append(el);
   }, [name, text]);
-  await put('dropnest-passkey-1.json', '{"a":"b+c/d="}\n');
+  await put('dropyourfiles-passkey-1.json', '{"a":"b+c/d="}\n');
   const l2 = new URL(await G.locator('#try').getByRole('link', { name: 'Open GitHub to save it' }).getAttribute('href'));
   ok(l2.pathname === '/test-owner/dropnest/new/trunk' && l2.searchParams.get('value') === '{"a":"b+c/d="}\n', 'the link follows the branch and keeps every sign');
   await G.setViewportSize({ width: 375, height: 740 });
@@ -1138,10 +1141,10 @@ await part('setup on a github.io address', async () => {
   ok(await G.evaluate(() => document.documentElement.scrollWidth <= 375), 'and all of it fits a phone');
   await G.locator('#try').screenshot({ path: '/tmp/shots/05-phone.png' }).catch(() => {});
   await G.setViewportSize({ width: 1280, height: 800 });
-  await put('dropnest-config.json', 'the new text');
+  await put('dropyourfiles-config.json', 'the new text');
   await G.locator('#try').getByRole('button', { name: 'Copy the new text' }).click();
   await sees(G, 'Copied. Now open');
-  ok(await G.evaluate(() => navigator.clipboard.readText()) === 'the new text' && await G.locator('#try').getByRole('link', { name: 'Open the file on GitHub' }).getAttribute('href') === 'https://github.com/test-owner/dropnest/edit/trunk/dropnest-config.json', 'a file that is there already is copied and opened for editing');
+  ok(await G.evaluate(() => navigator.clipboard.readText()) === 'the new text' && await G.locator('#try').getByRole('link', { name: 'Open the file on GitHub' }).getAttribute('href') === 'https://github.com/test-owner/dropnest/edit/trunk/dropyourfiles-config.json', 'a file that is there already is copied and opened for editing');
   await G.locator('#try').screenshot({ path: '/tmp/shots/05-replace.png' }).catch(() => {});
   await G.evaluate(() => document.querySelector('#try').remove());
   await btn(G, 'Check my setup').click();
@@ -1282,14 +1285,14 @@ await part('file encryption', async () => {
   await dropIt(E, 'secret plans', [F('plan.txt', 'meet at noon'), F('empty.bin', '')]);
   const all = paths().map((p) => p + '\n' + content(p).toString('latin1')).join('\n') + messages().join();
   ok(!/secret plans|plan\.txt|meet at noon/.test(all), 'GitHub sees no name and no content');
-  ok(paths().filter((p) => /^\.dropnest\/data\/[0-9a-f]{32}$/.test(p)).length === 2, 'pieces have random names');
+  ok(paths().filter((p) => /^\.dropyourfiles\/data\/[0-9a-f]{32}$/.test(p)).length === 2, 'pieces have random names');
   await view(E);
   await openDrop(E, 'secret plans');
   const d = await download(E, () => btn(E, 'Download plan.txt').click());
   ok(d.bytes.toString() === 'meet at noon', 'the file opens again');
   await until(() => messages()[0] === 'downloaded from');
   // Swap the two stored pieces.
-  const [p1, p2] = paths().filter((p) => p.startsWith('.dropnest/data/'));
+  const [p1, p2] = paths().filter((p) => p.startsWith('.dropyourfiles/data/'));
   const b1 = content(p1); const b2 = content(p2);
   await fake.outsider(p1, b2); await fake.outsider(p2, b1);
   await btn(E, 'Refresh').click();
@@ -1318,7 +1321,7 @@ await part('file encryption', async () => {
   await btn(E, 'Lock the token').click();
   ok(await sees(E, 'This is the same token as in the old setup'), 'a new setup needs a new token');
   // An encrypted setup of another repo: its key must not be accepted here.
-  const good = { name: 'dropnest-config.json', mimeType: 'application/json', buffer: Buffer.from(first.config) };
+  const good = { name: 'dropyourfiles-config.json', mimeType: 'application/json', buffer: Buffer.from(first.config) };
   await E.getByLabel('Old config file').setInputFiles({ ...good, buffer: Buffer.from(KEEP) });
   await E.locator('#oldpass').fill(plainPass);
   await btn(E, 'Lock the token').click();
@@ -1337,7 +1340,7 @@ await part('file encryption', async () => {
   await openDrop(E, 'secret plans');
   const d2 = await download(E, () => btn(E, 'Download plan.txt').click());
   ok(d2.bytes.toString() === 'meet at noon', 'a new setup carries the file key over');
-  const pieces = paths().filter((p) => p.startsWith('.dropnest/data/')).length;
+  const pieces = paths().filter((p) => p.startsWith('.dropyourfiles/data/')).length;
   await btn(E, 'Preview plan.txt').click();
   await btn(E, 'Edit').click();
   await E.locator('#edit').fill('meet at midnight');
@@ -1347,7 +1350,7 @@ await part('file encryption', async () => {
   const leaks = [...paths().filter((p) => /midnight|plan\.txt/.test(p + (p === 'README.md' ? '' : content(p).toString('latin1')))),
     ...messages().filter((m) => /midnight|plan/.test(m)), ...(/midnight/.test(readme()) ? ['README text'] : [])];
   ok(leaks.length === 0, 'an edited text stays encrypted', leaks.join());
-  const left = paths().filter((p) => p.startsWith('.dropnest/data/')).length;
+  const left = paths().filter((p) => p.startsWith('.dropyourfiles/data/')).length;
   ok(left === pieces, 'and the old piece goes', `${pieces} before, ${left} after`);
   const d3 = await download(E, () => btn(E, 'Download plan.txt').click());
   ok(d3.bytes.toString() === 'meet at midnight', 'and opens again');
@@ -1400,7 +1403,7 @@ await part('words and a passkey together', async () => {
   const cdp = await K.context().newCDPSession(K);
   await cdp.send('WebAuthn.enable');
   const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, hasPrf: true, isUserVerified: true, automaticPresenceSimulation: true } });
-  const take = async (name = 'dropnest-config.json') => { const d = await download(K, () => btn(K, `Download ${name}`).click()); return d.bytes.toString(); };
+  const take = async (name = 'dropyourfiles-config.json') => { const d = await download(K, () => btn(K, `Download ${name}`).click()); return d.bytes.toString(); };
   await K.goto(URL0);
   ok(await sees(K, 'Unlock your nest') && !(await btn(K, 'Unlock with your passkey').isVisible()), 'without a passkey there is no passkey button');
   await K.getByRole('button', { name: /^Add a passkey on this device/ }).click();
@@ -1415,11 +1418,11 @@ await part('words and a passkey together', async () => {
   await btn(K, 'Continue').click();
   await btn(K, 'Make the passkey').click();
   await btn(K, 'Test the passkey').click();
-  const file1 = await take('dropnest-passkey-1.json');
+  const file1 = await take('dropyourfiles-passkey-1.json');
   await shot(K, '18-passkey');
   await btn(K, 'Is it in place?').click();
   ok(await sees(K, 'The file is not there yet'), 'the page notices that the file is not on the site');
-  keyFiles['dropnest-passkey-1.json'] = file1;
+  keyFiles['dropyourfiles-passkey-1.json'] = file1;
   const one = JSON.parse(file1);
   // The way it was before: the passkey inside the config file.
   const withKey = JSON.stringify({ ...JSON.parse(KEEP), backup: { credId: one.credId, salt: one.salt, cipher: one.cipher } });
@@ -1445,8 +1448,8 @@ await part('words and a passkey together', async () => {
   await btn(other, 'Continue').click();
   await btn(other, 'Make the passkey').click();
   await btn(other, 'Test the passkey').click();
-  const d2 = await download(other, () => btn(other, 'Download dropnest-passkey-2.json').click());
-  keyFiles['dropnest-passkey-2.json'] = d2.bytes.toString();
+  const d2 = await download(other, () => btn(other, 'Download dropyourfiles-passkey-2.json').click());
+  keyFiles['dropyourfiles-passkey-2.json'] = d2.bytes.toString();
   await btn(other, 'Is it in place?').click();
   for (const [page, which] of [[other, 'second'], [K, 'first']]) {
     if (page === K) await btn(K, 'Lock').click();
@@ -1454,14 +1457,14 @@ await part('words and a passkey together', async () => {
     await page.getByRole('tab', { name: 'Drop your files' }).waitFor();
     ok(true, `with two passkeys on the site, the ${which} device opens with its own`);
   }
-  delete keyFiles['dropnest-passkey-1.json'];
+  delete keyFiles['dropyourfiles-passkey-1.json'];
   await btn(other, 'Lock').click();
   await btn(other, 'Unlock with your passkey').click();
   await other.getByRole('tab', { name: 'Drop your files' }).waitFor();
-  ok(await other.evaluate(async () => (await (await import('./checks.js')).fetchPasskeys(await (await fetch('./dropnest-config.json')).json())).free) === 1, 'when the first file is deleted, the second still works, and the next one gets the free number');
+  ok(await other.evaluate(async () => (await (await import('./checks.js')).fetchPasskeys(await (await fetch('./dropyourfiles-config.json')).json())).free) === 1, 'when the first file is deleted, the second still works, and the next one gets the free number');
   await other.context().close();
   await btn(K, 'Lock').click();
-  { const x = JSON.parse(file1); x.setupId = 'ffffffffffffffff'; keyFiles = { 'dropnest-passkey-1.json': JSON.stringify(x), 'dropnest-passkey-2.json': 'broken' }; }
+  { const x = JSON.parse(file1); x.setupId = 'ffffffffffffffff'; keyFiles = { 'dropyourfiles-passkey-1.json': JSON.stringify(x), 'dropyourfiles-passkey-2.json': 'broken' }; }
   await K.goto(URL0);
   await K.getByRole('button', { name: /^Forgot your passphrase/ }).waitFor();
   ok(!(await btn(K, 'Unlock with your passkey').isVisible()), 'passkey files of an older setup, or broken ones, are left out');
@@ -1498,7 +1501,7 @@ await part('words and a passkey together', async () => {
   ok(await sees(K, 'not the same as the six words'), 'the new words must be typed back');
   await K.locator('#again').fill(fresh);
   await btn(K, 'Lock with these words').click();
-  await btn(K, 'Download dropnest-config.json').waitFor({ timeout: 40000 });
+  await btn(K, 'Download dropyourfiles-config.json').waitFor({ timeout: 40000 });
   config = await take();
   await btn(K, 'Is it in place?').click();
   await K.locator('#pass').fill(plainPass);
@@ -1517,7 +1520,7 @@ await part('words and a passkey together', async () => {
 
   // Changing the words from inside keeps the passkeys, also those in files of their own.
   config = KEEP;
-  keyFiles = { 'dropnest-passkey-1.json': file1 };
+  keyFiles = { 'dropyourfiles-passkey-1.json': file1 };
   await unlock(K, plainPass);
   await btn(K, 'Check my setup').click();
   await K.getByRole('button', { name: /^Change my passphrase/ }).click();
@@ -1559,7 +1562,7 @@ await part('the recovery code', async () => {
   config = KEEP;
   const R = await computer();
   lastPage = R;
-  const RECOVERY = '.dropnest/recovery.txt';
+  const RECOVERY = '.dropyourfiles/recovery.txt';
   const read = (path) => content(path).toString();
   await unlock(R, plainPass);
   await dropIt(R, 'before', [F('b.txt', 'b')]);
@@ -1600,7 +1603,7 @@ await part('the recovery code', async () => {
   await shot(R, '25-recovery-on');
   const text = read(RECOVERY);
   ok(/dropnest-recovery-1\./.test(text) && !/github_pat/.test(text) && !text.includes(who.token), 'the file does not show the token itself');
-  ok(read('README.md').includes('(.dropnest/recovery.txt)'), 'the list on GitHub links to it');
+  ok(read('README.md').includes('(.dropyourfiles/recovery.txt)'), 'the list on GitHub links to it');
   await view(R);
   ok(!(await R.getByText('recovery', { exact: false }).first().isVisible()), 'it is not shown among the drops');
   await btn(R, 'Lock').click();
@@ -1611,7 +1614,7 @@ await part('the recovery code', async () => {
   await N.getByLabel('Your GitHub name').fill('test-owner');
   await N.getByLabel('Name of your private files repo').fill('test files');
   ok(await N.getByText('Looks in test-owner/test files').isVisible(), 'it says where it looks for the code');
-  const back = encodeURIComponent('https://github.com/test-owner/test%20files/blob/HEAD/.dropnest/recovery.txt');
+  const back = encodeURIComponent('https://github.com/test-owner/test%20files/blob/HEAD/.dropyourfiles/recovery.txt');
   ok(await N.getByRole('link', { name: 'Open my code on GitHub' }).getAttribute('href') === `https://github.com/login?return_to=${back}`, 'the link leads to the code, through the sign-in page');
   ok(await N.getByRole('link', { name: 'Sign in as test-owner' }).getAttribute('href') === `https://github.com/login?add_account=1&return_to=${back}`, 'and there is a way for who is signed in to another account');
   await shot(N, '26-recover');
@@ -1655,7 +1658,7 @@ await part('the recovery code', async () => {
   await N.getByText('Put the new config file on your site').waitFor();
   ok(await N.getByRole('link', { name: 'sign out of GitHub' }).isVisible(), 'and again after the new file is saved');
   await btn(N, 'Is it in place?').waitFor({ timeout: 40000 });
-  const d = await download(N, () => btn(N, 'Download dropnest-config.json').click());
+  const d = await download(N, () => btn(N, 'Download dropyourfiles-config.json').click());
   config = d.bytes.toString();
   await unlock(N, fresh);
   await view(N);
@@ -1916,7 +1919,8 @@ await part('a setup from before the new name', async () => {
     const files = new Map();
     for (const [path, body] of was.files) files.set(path, await fake.addBlob(new Uint8Array(Buffer.from(body, 'base64'))));
     fake.head = await fake.addCommit(files, 'before', null);
-    config = JSON.stringify(was.config);
+    config = null;
+    oldConfig = JSON.stringify(was.config); // under its old name
     keyFiles = { 'dropnest-passkey-1.json': JSON.stringify(was.passkey) };
     const O = await computer();
     lastPage = O;
@@ -1930,6 +1934,7 @@ await part('a setup from before the new name', async () => {
     await view(O);
     await O.locator('.drop h2', { hasText: 'new drop' }).waitFor();
     ok(await O.locator('.drop h2', { hasText: 'old drop' }).isVisible(), `${kind}: new drops go next to the old ones`);
+    ok(!paths().some((p) => p.startsWith('.dropyourfiles')) && paths().includes('.dropnest/index.json'), `${kind}: the repo keeps its old folder, and gets no second one`);
     await btn(O, 'Check my setup').click();
     ok(await sees(O, 'Config file belongs to this setup: passed'), `${kind}: the setup check is content`);
     await btn(O, 'Lock').click();
@@ -1948,10 +1953,34 @@ await part('a setup from before the new name', async () => {
       await O.getByLabel('Recovery code').fill(was.recovery);
       await btn(O, 'Open with this code').click();
       ok(await sees(O, 'Your recovery code works'), 'the old recovery code still opens it');
+      await btn(O, 'Make new words').click();
+      await O.locator('.words').waitFor();
+      const words = await O.locator('.words').textContent();
+      await O.locator('#again').fill(words);
+      await btn(O, 'Lock with these words').click();
+      await btn(O, 'Download dropyourfiles-config.json').waitFor({ timeout: 40000 });
+      config = (await download(O, () => btn(O, 'Download dropyourfiles-config.json').click())).bytes.toString();
+      await unlock(O, words);
+      ok(JSON.parse(config).names === undefined, 'new words for an old setup are saved under the new name, and count although the old file is still there');
+      ok(await O.evaluate(async () => { const c = await import('./checks.js'); return (await c.fetchPasskeys(await c.fetchConfig())).more.length; }) === 1, 'its old passkey file still counts');
+      await btn(O, 'Lock').click();
+      await O.getByRole('button', { name: /^Forgot your passphrase/ }).click();
+      await O.getByRole('button', { name: /^Use my recovery code/ }).click();
+      await O.getByLabel('Your GitHub name').fill('me');
+      ok(decodeURIComponent(await O.getByRole('link', { name: 'Open my code on GitHub' }).getAttribute('href')).includes('/.dropnest/recovery.txt'), 'and the way to its recovery code is the old one');
+      await toLockStep(O);
+      await generated(O);
+      await finishSetup(O);
+      ok(JSON.parse(config).names === 'dropyourfiles' && paths().includes('.dropyourfiles/recovery.txt') && !paths().includes('.dropnest/recovery.txt')
+        && paths().includes('.dropnest/index.json') && !paths().includes('.dropyourfiles/index.json'), 'a new setup for an old repo moves the recovery code and leaves the list where it is');
+      await unlock(O);
+      await view(O);
+      ok(await O.locator('.drop h2', { hasText: 'old drop' }).isVisible(), 'and the old files are still there');
     }
     await O.context().close();
   }
   keyFiles = {};
+  oldConfig = null;
   config = KEEP;
 });
 

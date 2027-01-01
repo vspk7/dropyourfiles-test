@@ -3,7 +3,9 @@ const MiB = 1024 * 1024;
 
 export const S = {
   API: 'https://api.github.com',
-  CONFIG: './dropnest-config.json',
+  // The project was called dropnest until the end of 2026. Setups from then keep their file names, so both are read.
+  NAME: 'dropyourfiles',
+  OLD_NAME: 'dropnest',
   PROJECT: 'kvsp7/dropyourfiles', // where people fork it; on this site they get start.js, not setup
 
   // Passphrase to key. One setting for every device; the allowed range is fixed here and is

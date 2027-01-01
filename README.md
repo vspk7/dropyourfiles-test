@@ -100,7 +100,7 @@ On your new page, confirm that the site is yours, then follow the link to create
 
 ### 5. Save the configuration
 
-1. Press **Open GitHub to save it**. GitHub opens with `dropnest-config.json` already filled in.
+1. Press **Open GitHub to save it**. GitHub opens with `dropyourfiles-config.json` already filled in.
 2. Press **Commit changes**, and confirm.
 3. Return to your page, wait a minute, and press **Is it in place?**.
 

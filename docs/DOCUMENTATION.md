@@ -95,7 +95,7 @@ The token reaches only the files repo. A stolen token therefore cannot change th
 
 ### Unlocking
 
-1. The page loads `dropnest-config.json` and the passkey files from its own site.
+1. The page loads `dropyourfiles-config.json` and the passkey files from its own site.
 2. Your passphrase becomes a key through Argon2id, or your passkey gives a secret that becomes a key.
 3. The key opens the token with AES-256-GCM. A changed config file does not open.
 4. The page checks that the files repo is still private, and stops if it is not.
@@ -135,7 +135,7 @@ The easy way: open [the project's page](https://kvsp7.github.io/dropyourfiles/).
    - "Contents" must say "Read and write".
    - Choose how long the token works: 1, 3 or 6 months, 1 year, or never ending. Paste it on the page and press "Check the token".
 4. **Choose your lock.** Take the six random words (recommended), your own passphrase, or a passkey only. Write the words down and type them back. The recovery code is already ticked. File encryption is optional.
-5. **Add the config file to your site.** GitHub opens with `dropnest-config.json` filled in. Press "Commit changes", then come back and press "Is it in place?".
+5. **Add the config file to your site.** GitHub opens with `dropyourfiles-config.json` filled in. Press "Commit changes", then come back and press "Is it in place?".
 
 GitHub Pages can show an older copy for about 10 minutes. Press Ctrl+Shift+R if the page does not change.
 
@@ -198,7 +198,7 @@ The page picks six words at random from a list of 7,776. That gives about 77 bit
 
 ### Passkeys
 
-A passkey is saved on your device, or in an account such as Google or iCloud. The site holds a matching small file, `dropnest-passkey-1.json`, `-2` and so on.
+A passkey is saved on your device, or in an account such as Google or iCloud. The site holds a matching small file, `dropyourfiles-passkey-1.json`, `-2` and so on.
 
 - The passkey counts only after its file is committed to the site repo.
 - It works only at the web address where it was made. Renaming the repo is fine; another account's address is not.
@@ -207,7 +207,7 @@ A passkey is saved on your device, or in an account such as Google or iCloud. Th
 
 ### Recovery code
 
-Setup saves the code in the private files repo as `.dropnest/recovery.txt`, unless you untick it. If you forget your words, log in to GitHub, copy the code, press "Paste the code and open" on the page, and get new words.
+Setup saves the code in the private files repo as `.dropyourfiles/recovery.txt`, unless you untick it. If you forget your words, log in to GitHub, copy the code, press "Paste the code and open" on the page, and get new words.
 
 The code is worth as much as the token. Whoever can open your GitHub account can use it. There is none when files are encrypted or when other people can open the files repo.
 
@@ -285,24 +285,24 @@ The project has about 3,400 lines of plain JavaScript, no framework and no build
 
 ### Files kept in the site repo
 
-- `dropnest-config.json`: version, setup id, dates, the kind of lock, whether files are encrypted, the Argon2id settings and the locked token
-- `dropnest-passkey-N.json`: the setup id, the passkey's id and salt, and the same token locked with that passkey
+- `dropyourfiles-config.json`: version, setup id, dates, the kind of lock, whether files are encrypted, the Argon2id settings and the locked token
+- `dropyourfiles-passkey-N.json`: the setup id, the passkey's id and salt, and the same token locked with that passkey
 
 ### Files kept in the private files repo
 
 - One folder for each drop; big files sit in `NAME.dnpart/001`, `002` and so on
-- `.dropnest/index.json`: dates, "Keep" and "picked up" marks, and the parts of split files
-- `.dropnest/recovery.txt`: the recovery code
-- `.dropnest/data/`: the encrypted pieces, when file encryption is on
+- `.dropyourfiles/index.json`: dates, "Keep" and "picked up" marks, and the parts of split files
+- `.dropyourfiles/recovery.txt`: the recovery code
+- `.dropyourfiles/data/`: the encrypted pieces, when file encryption is on
 - `README.md`: a readable list of the drops
 
 ### Names that must not change
 
-The project was called dropnest until December 2026. The old name stays in `dropnest-config.json`, `dropnest-passkey-N.json`, `.dropnest` and the recovery code, and in labels inside `lock.js` and `store.js`. Changing any of them locks out everyone who set it up before.
+The project was called dropnest until the end of 2026. Setups from that time keep `dropnest-config.json`, `dropnest-passkey-N.json` and the folder `.dropnest`, and the page still reads them, so do not rename them by hand. The old name also stays in the recovery code and in labels inside `lock.js` and `store.js`. Changing those would lock everyone out.
 
 ## Testing and publishing changes
 
-On 29 December 2026 all 381 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
+On 29 December 2026 all 389 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
 
 | Command | What it does |
 | --- | --- |
@@ -337,7 +337,7 @@ The page itself shows a shorter version under "Questions and answers".
 
 ### How do I change my passphrase?
 
-Unlock the page and press "Check my setup", then "Change my passphrase". Write the six new words down and type them back. GitHub opens: replace the text of `dropnest-config.json` with the new one and press "Commit changes". Your token, passkeys, recovery code and files stay as they are.
+Unlock the page and press "Check my setup", then "Change my passphrase". Write the six new words down and type them back. GitHub opens: replace the text of `dropyourfiles-config.json` with the new one and press "Commit changes". Your token, passkeys, recovery code and files stay as they are.
 
 ### Can I choose my own password?
 

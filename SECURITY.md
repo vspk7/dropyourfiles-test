@@ -64,7 +64,7 @@ tests. Read this page before you trust it with anything.
 - **GitHub can slow down, suspend, or take back** an account or address, and says Pages should
   not be used for sensitive transactions such as sending passwords. `git clone` of the files repo
   is your way out, unless file encryption is on: then a clone is unreadable without DropYourFiles and
-  your config file, so download through the page and keep a copy of `dropnest-config.json`.
+  your config file, so download through the page and keep a copy of `dropyourfiles-config.json`.
 - **Deleting is not a wipe.** Git history keeps old files. For a true wipe delete the files repo.
 - **Turning on file encryption later** does not encrypt what is already in the repo.
 - **Old locked files stay in the site repo's history** forever. That is why every full setup needs a

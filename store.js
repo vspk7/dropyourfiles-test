@@ -4,9 +4,13 @@ import { GhError } from './github.js';
 import { cleanPath, Taken } from './names.js';
 import { b64, count, day, fromUtf8, gitId, hex, rand, size, sleep, unb64, utf8 } from './util.js';
 
-const INDEX = '.dropnest/index.json';
 const README = 'README.md';
-export const RECOVERY = '.dropnest/recovery.txt';
+// The page's own folder in the files repo. A repo that was started under the old name keeps it.
+const indexOf = (dir) => `${dir}/index.json`;
+const [DIR, OLD_DIR] = [`.${S.NAME}`, `.${S.OLD_NAME}`];
+// Where the recovery code is. x is a config or a session: the link to it must be known before the repo can be read.
+export const recoveryPath = (x) => `${x.names ? DIR : OLD_DIR}/recovery.txt`;
+const CODES = [`${DIR}/recovery.txt`, `${OLD_DIR}/recovery.txt`];
 const SHA = /^[0-9a-f]{40}$/;
 
 // ---- optional file encryption ----
@@ -40,7 +44,7 @@ const isTable = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const strings = (x) => Array.isArray(x) && x.every((s) => typeof s === 'string');
 
 function readShape(j) {
-  const bad = () => { throw new Error('The list DropYourFiles keeps in the files repo (.dropnest/index.json) is damaged. Nothing was changed. On GitHub, open that file\'s history and restore an earlier version.'); };
+  const bad = () => { throw new Error('The list DropYourFiles keeps in the files repo (index.json in the folder .dropyourfiles or .dropnest) is damaged. Nothing was changed. On GitHub, open that file\'s history and restore an earlier version.'); };
   if (!isTable(j) || j.v !== 1 || !isTable(j.drops) || !isTable(j.split)) bad();
   if (j.zips !== undefined && !isTable(j.zips)) bad();
   // JSON.parse makes "__proto__" an ordinary own name; these copies keep it that way.
@@ -100,7 +104,7 @@ export async function loadState(s) {
     await sleep(600 * (i + 1));
     head = await s.gh.head(branch);
   }
-  const st = { branch, head, repoKB: info.size || 0, files: new Map(), index: newIndex(), tree: null };
+  const st = { branch, head, repoKB: info.size || 0, files: new Map(), index: newIndex(), tree: null, dir: DIR };
   if (!head) return st;
   st.tree = (await s.gh.commit(head)).tree.sha;
   const list = await s.gh.tree(st.tree);
@@ -108,7 +112,9 @@ export async function loadState(s) {
     throw new Error('The files repo is too large for GitHub to list in one answer. DropYourFiles stopped so that nothing gets lost. Remove old drops on GitHub, or start a new files repo.');
   }
   for (const e of list.tree) if (e.type === 'blob') st.files.set(e.path, { sha: e.sha, size: e.size || 0 });
-  if (st.files.has(INDEX)) st.index = await readIndex(s, st.files.get(INDEX).sha);
+  st.dir = !st.files.has(indexOf(DIR)) && st.files.has(indexOf(OLD_DIR)) ? OLD_DIR : DIR;
+  const list2 = st.files.get(indexOf(st.dir));
+  if (list2) st.index = await readIndex(s, list2.sha);
   return st;
 }
 
@@ -182,8 +188,9 @@ export function asCode(name) {
 }
 
 export function readmeText(st, s) {
+  const code = CODES.find((p) => st.files.has(p));
   const top = '# My drops\n\nThis list is written by DropYourFiles at every change. Do not edit it by hand.\n\n'
-    + (st.files.has(RECOVERY) ? `Passphrase forgotten? [Open your recovery code](${RECOVERY}), copy it, and paste it on the DropYourFiles page.\n\n` : '');
+    + (code ? `Passphrase forgotten? [Open your recovery code](${code}), copy it, and paste it on the DropYourFiles page.\n\n` : '');
   const drops = listDrops(st);
   if (s.fileKey && !s.readmeList) {
     const plain = drops.flatMap((d) => d.files).filter((f) => !f.enc).length;
@@ -272,7 +279,7 @@ function save(s, action, detail, change, tried = [], cancel = null, point = null
         const tree = await s.gh.putTree(st.tree, [
           ...del.map((p) => entry(p, { sha: null })),
           ...(ch.add || []).map((f) => entry(f.path, { sha: f.sha })),
-          entry(INDEX, { content: stored }),
+          entry(indexOf(st.dir), { content: stored }),
           entry(README, { content: readmeText(st, s) }),
         ], cancel);
         sha = await s.gh.putCommit(s.fileKey ? action : `${action}: ${detail}`, tree, st.head, cancel);
@@ -355,7 +362,7 @@ async function sendPiece(s, job, { it, k, key }, cancel) {
   const want = await gitId(bytes);
   const got = await s.gh.putBlob(bytes, cancel);
   if (got !== want) throw new Error(`"${it.path}" did not arrive as it was sent. Nothing was saved. Try again.`);
-  job.sent.set(key, { sha: want, size: bytes.length, at: s.fileKey ? `.dropnest/data/${hex(rand(16))}` : null });
+  job.sent.set(key, { sha: want, size: bytes.length, at: s.fileKey ? hex(rand(16)) : null });
 }
 
 // cancel: a signal. It works until onLast is called; nothing is visible in the repo before that.
@@ -429,7 +436,7 @@ function addDrop(s, st, job) {
   for (const [i, it] of job.items.entries()) {
     const path = paths[i];
     const pieces = Array.from({ length: it.n }, (_, k) => job.sent.get(`${i}:${k}`));
-    const at = pieces.map((p, k) => p.at || (it.whole ? path : `${path}.dnpart/${String(k + 1).padStart(3, '0')}`));
+    const at = pieces.map((p, k) => (p.at ? `${st.dir}/data/${p.at}` : it.whole ? path : `${path}.dnpart/${String(k + 1).padStart(3, '0')}`));
     pieces.forEach((p, k) => { add.push({ path: at[k], sha: p.sha, size: p.size }); });
     delete st.index.split[path];
     if (!it.whole) st.index.split[path] = { size: it.blob.size, parts: at, ...(s.fileKey ? { enc: true, fid: it.fid } : {}) };
@@ -466,15 +473,16 @@ export const removeExpired = (s, drops) => save(s, 'expired', count(drops.length
 
 // The recovery code. Its text comes from lock.js; null takes the file away (Git's history keeps it).
 export async function setRecovery(s, code) {
-  if (code === null) { await save(s, 'recovery code', 'off', (st) => (st.files.has(RECOVERY) ? { del: [RECOVERY] } : null)); return; }
+  if (code === null) { await save(s, 'recovery code', 'off', (st) => (CODES.some((p) => st.files.has(p)) ? { del: CODES } : null)); return; }
+  const path = recoveryPath(s);
   const bytes = utf8(`This code opens your DropYourFiles without the passphrase. Keep it to yourself.\n\n${code}\n`);
   await loadState(s); // checks that the repo is still private
   const sha = await s.gh.putBlob(bytes);
-  await save(s, 'recovery code', 'on', () => ({ add: [{ path: RECOVERY, sha, size: bytes.length }] }));
+  await save(s, 'recovery code', 'on', () => ({ add: [{ path, sha, size: bytes.length }], del: CODES.filter((p) => p !== path) }));
 }
 // "off", "on", or "old" when it belongs to an earlier token or does not open.
 export async function recoveryState(s, st) {
-  const f = st.files.get(RECOVERY);
+  const f = st.files.get(recoveryPath(s));
   if (!f) return 'off';
   if (s.recoverySeen?.sha !== f.sha) s.recoverySeen = { sha: f.sha, ok: await s.recovery.fits(fromUtf8(await s.gh.blob(f.sha))) };
   return s.recoverySeen.ok ? 'on' : 'old';
@@ -511,7 +519,7 @@ export async function saveEdit(s, file, bytes, asCopy = false) {
   const body = s.fileKey ? await sealBytes(s.fileKey, bytes, pieceLabel(fid, 0, 1)) : bytes;
   const sha = await gitId(body);
   if (await s.gh.putBlob(body) !== sha) throw new Error('The text did not arrive as it was sent. Nothing was saved. Try again.');
-  const hidden = s.fileKey ? `.dropnest/data/${hex(rand(16))}` : null;
+  const id = hex(rand(16));
   let path = file.path;
   await save(s, asCopy ? 'edited copy' : 'edit', file.path, (st) => {
     const now = listDrops(st).flatMap((d) => d.files).find((f) => f.path === file.path);
@@ -519,6 +527,7 @@ export async function saveEdit(s, file, bytes, asCopy = false) {
       throw new GhError(now ? 'Another device changed this file while you were editing.' : 'Another device removed or renamed this file while you were editing.', 0, 'changed');
     }
     path = asCopy ? new Taken([...st.files.keys(), ...Object.keys(st.index.split)]).free(file.path) : file.path;
+    const hidden = s.fileKey ? `${st.dir}/data/${id}` : null;
     const at = hidden || path;
     const del = asCopy ? [] : storedAt(st, path).filter((p) => p !== at);
     delete st.index.split[path];
