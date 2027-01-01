@@ -108,7 +108,9 @@ export function forgotScreen(config) {
   const p = screen(isKey ? 'Lost your passkey?' : 'Forgot your passphrase?', h('p', {}, 'Pick one way. Your files are not deleted.'));
   p.step(false,
     passkeysOf(config).length && passkeyPossible() ? way('Use my passkey', 'On the phone or computer where you made it.', () => newWordsScreen(config)) : null,
-    way('Use my recovery code', 'Log in to GitHub, copy it, and get new words. No new token.', () => recoverScreen(config)),
+    config.files === 'encrypted'
+      ? h('p', { class: 'warn' }, 'Your files are encrypted, so there is no recovery code: GitHub could have read it. Without the passphrase or a passkey, those files cannot be opened.')
+      : way('Use my recovery code', 'Log in to GitHub, copy it, and get new words. No new token.', () => recoverScreen(config)),
     way('Start again with a new token', 'If the other two do not work. Takes a few minutes. Only if you encrypted your files, it needs the old passphrase or passkey.', () => setupScreen(config)));
 }
 
@@ -197,7 +199,9 @@ export function recoverScreen(config) {
         h('li', {}, 'There may be no code: it was turned off, or your files are encrypted. Then go back and choose "Start again with a new token". Your files stay.'))));
 
   async function open(say) {
-    const secret = { ...await openRecovery(code.value), setupId: config.setupId };
+    const found = await openRecovery(code.value);
+    const other = found.setupId !== config.setupId; // also so after a passkey-only setup got words, so it is no error
+    const secret = { ...found, setupId: config.setupId };
     code.value = '';
     say('Asking GitHub…');
     let s;
@@ -214,7 +218,8 @@ export function recoverScreen(config) {
         if (await wipe()) wiped(); else fill(clean, 'It could not be cleared. Copy any other text instead.');
       } }, 'Remove it'));
     }
-    p.head('You are back in', h('p', { class: 'good' }, 'Your recovery code works, and your files are safe.'));
+    p.head('You are back in', h('p', { class: 'good' }, 'Your recovery code works. It opens ', h('strong', {}, `${secret.owner}/${secret.repo}`), '.'),
+      other ? h('p', { class: 'warn' }, 'This code was made by another setup. Are these the files that belong to this page? If not, go back: new words would connect this page to the wrong repo, and its own files would no longer open here.') : null);
     p.step(true,
       h('h2', {}, 'Make a new passphrase'),
       h('p', {}, 'Recommended. You get six new words, so you do not need the code next time.'),

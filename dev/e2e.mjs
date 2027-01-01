@@ -1301,6 +1301,10 @@ await part('file encryption', async () => {
   await fake.outsider('old/payslip.txt', utf8('plain'));
 
   await btn(E, 'Lock').click();
+  await E.getByRole('button', { name: /^Forgot your passphrase/ }).click();
+  ok(await sees(E, 'Your files are encrypted, so there is no recovery code') && await E.getByRole('button', { name: /^Use my recovery code/ }).count() === 0, 'with encrypted files, no recovery code is offered');
+  await shot(E, '45-forgot-encrypted');
+  await btn(E, 'Back to unlock').click();
   await toLockStep(E);
   await generated(E);
   const fresh = PASS;
@@ -1623,6 +1627,14 @@ await part('the recovery code', async () => {
   ok(await sees(N, 'The code was removed from your clipboard') && !(await N.evaluate(() => navigator.clipboard.readText())).includes('dropnest'), 'and the code is taken out of the clipboard');
   await shot(N, '44-back-in');
   ok(await N.getByLabel('Recovery code').count() === 0, 'the code leaves the page');
+  ok(await sees(N, 'It opens test-owner/test-files') && !(await N.getByText('made by another setup').count()), 'it says which repo the code opens');
+  await btn(N, 'Back to unlock').click();
+  const foreign = await N.evaluate(async (x) => { const l = await import('./lock.js'); return l.sealRecovery({ ...await l.openRecovery(x), setupId: 'aaaaaaaaaaaaaaaa' }); }, text);
+  await forgot(N, /^Use my recovery code/);
+  await N.getByLabel('Recovery code').fill(foreign);
+  await btn(N, 'Open with this code').click();
+  ok(await sees(N, 'This code was made by another setup'), 'a code from another setup gives a warning');
+  await shot(N, '46-other-setup');
   await btn(N, 'Only open my files').click();
   await view(N);
   ok(await sees(N, 'before'), 'the code alone opens the files');
@@ -1929,7 +1941,7 @@ await part('a setup from before the new name', async () => {
     await btn(O, 'Lock').click();
     if (was.recovery) {
       await forgot(O, /^Use my recovery code/);
-      ok(await O.getByLabel('Name of your private files repo').inputValue() === 'dropnest-files', 'the old name of the files repo is suggested');
+      ok(await O.evaluate(async () => { const { usualRepo } = await import('./lock.js'); return ['2026-12-25T14:42:24.996Z', '2026-12-28T23:27:47.992Z'].map((created) => usualRepo({ created })).join(); }) === 'dropnest-files,my-drops', 'the old name of the files repo is suggested only to setups from before the new name');
       await O.getByLabel('Recovery code').fill(was.recovery);
       await btn(O, 'Open with this code').click();
       ok(await sees(O, 'Your recovery code works'), 'the old recovery code still opens it');

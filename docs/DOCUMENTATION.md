@@ -285,7 +285,7 @@ The project has about 3,400 lines of plain JavaScript, no framework and no build
 
 ### Files kept in the site repo
 
-- `dropnest-config.json`: version, setup id, dates, the kind of lock, the Argon2id settings and the locked token
+- `dropnest-config.json`: version, setup id, dates, the kind of lock, whether files are encrypted, the Argon2id settings and the locked token
 - `dropnest-passkey-N.json`: the setup id, the passkey's id and salt, and the same token locked with that passkey
 
 ### Files kept in the private files repo
@@ -302,7 +302,7 @@ The project was called dropnest until December 2026. The old name stays in `drop
 
 ## Testing and publishing changes
 
-On 29 December 2026 all 376 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
+On 29 December 2026 all 379 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
 
 | Command | What it does |
 | --- | --- |
@@ -415,7 +415,7 @@ Download your files first. Then delete the token on GitHub, and after that both 
 
 The project is new and should be treated as a trial.
 
-**Tried on the real GitHub:** the token check, the first save, the config file, dropping a PDF, making a passkey and saving its file, and opening the page with a recovery code.
+**Tried on the real GitHub:** the token check, the first save, the config file, dropping a PDF, making a passkey and saving its file, opening the page with a recovery code, and updating a fork with "Sync fork".
 
 **Not tried there yet:** changing the passphrase, shutting others out, a file over 25 MiB, moving to a fresh repo, and conflicts between two devices. Firefox, Safari and a screen reader are also open.
 

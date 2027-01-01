@@ -124,9 +124,10 @@ export async function makePasskey() {
 // Everything readable in the file is bound into the lock, so editing any of it makes unlock fail.
 function bound(c) {
   const head = ['dropnest', c.v, c.setupId, c.created, c.passphraseKind];
+  const more = c.files ? [`files:${c.files}`] : []; // absent in setups from before 2027
   return utf8((c.passphraseKind === 'passkey'
-    ? [...head, c.passkey.credId, c.passkey.salt]
-    : [...head, c.kdf.m, c.kdf.t, c.kdf.p, c.kdf.salt, ...(c.changed ? [c.changed] : [])]).join('|'));
+    ? [...head, c.passkey.credId, c.passkey.salt, ...more]
+    : [...head, c.kdf.m, c.kdf.t, c.kdf.p, c.kdf.salt, ...(c.changed ? [c.changed] : []), ...more]).join('|'));
 }
 
 const aesKey = (raw, use) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [use]);
@@ -139,6 +140,7 @@ export async function sealConfig(secret, how, onProgress, old) {
   const now = new Date().toISOString();
   const c = { v: 1, setupId: old?.setupId || hex(rand(8)), created: old?.created || now, passphraseKind: how.kind };
   if (old) c.changed = now;
+  if (secret.fileKey) c.files = 'encrypted'; // only a hint for the unlock screen: then there is no recovery code
   let raw;
   if (how.kind === 'passkey') {
     c.passkey = how.passkey;
@@ -227,7 +229,7 @@ export async function openRecovery(text) {
 // The project was called dropnest until 29 December 2026. That name lives on in the labels above, in
 // the file names dropnest-*.json and in the folder .dropnest: changing it there would lock everyone
 // out who set it up before. Only the usual name of the files repo differs between old and new.
-export const usualRepo = (c) => (c && c.created < '2026-12-30' ? 'dropnest-files' : 'my-drops');
+export const usualRepo = (c) => (c && c.created < '2026-12-28T12' ? 'dropnest-files' : 'my-drops');
 
 export function checkConfig(c) {
   if (!c || c.v !== 1 || typeof c.setupId !== 'string' || typeof c.created !== 'string'
@@ -237,6 +239,7 @@ export function checkConfig(c) {
   } else if (c.passphraseKind === 'generated' || c.passphraseKind === 'own') checkKdf(c.kdf);
   else fail(BAD_FILE);
   if (c.changed !== undefined && typeof c.changed !== 'string') fail(BAD_FILE);
+  if (c.files !== undefined && c.files !== 'encrypted') fail(BAD_FILE);
   // A damaged passkey part must not keep the passphrase from working.
   if (c.backup && !goodPasskey(c.backup)) delete c.backup;
   return c;
