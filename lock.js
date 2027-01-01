@@ -114,7 +114,7 @@ export async function makePasskey() {
   const passkey = { credId: b64(credId), salt: b64(salt) };
   const secret = got ? new Uint8Array(got) : (await askPasskey([passkey]))?.secret;
   if (!secret) {
-    fail('This device cannot use a passkey for locking. A passkey named "DropYourFiles" was made; you can delete it in your passkey settings. Choose a passphrase instead.');
+    fail('This device cannot use a passkey for locking. A passkey named "DropYourFiles" was made; you can delete it in your passkey settings. Go on without a passkey: your passphrase is enough.');
   }
   return { passkey, secret };
 }

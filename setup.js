@@ -4,7 +4,7 @@ import { S } from './settings.js';
 import { checkReach, checkRepo, checkWrite, daysLeft, people, siteRepo, whyMissing } from './checks.js';
 import { makeGitHub } from './github.js';
 import { questions } from './help.js';
-import { loadFrame, makePasskey, openConfig, passkeyPossible, sealConfig, sealRecovery, tidy, usualRepo } from './lock.js';
+import { loadFrame, makePasskey, openConfig, passkeyKey, passkeyPossible, sealConfig, sealForPasskey, sealRecovery, tidy, usualRepo } from './lock.js';
 import { loadLists, pickWords, weaknesses } from './passphrase.js';
 import { importFileKey, listDrops, loadState, setRecovery } from './store.js';
 import { b64, copyButton, day, count, fill, h, rand, saveToDisk, tell, unb64 } from './util.js';
@@ -251,12 +251,11 @@ export function setupScreen(oldConfig) {
     const kinds = [
       ['generated', 'Generate a passphrase (recommended)', 'Six random words. It cannot be weak.'],
       ['own', 'Choose your own', 'It has to pass a strength check.'],
-      ['passkey', 'Use a passkey only', 'Your device or security key unlocks the page. No passphrase, and a fake copy of this site cannot use it. If you lose the passkey, run setup again. To have both, choose words here and add a passkey afterwards from the unlock screen.'],
     ];
     let kind = 'generated';
     const area = h('div');
-    const pick = h('fieldset', { class: 'pick' }, h('legend', {}, 'How do you want to unlock?'), kinds.map(([v, label, text]) =>
-      h('label', {}, h('input', { type: 'radio', name: 'kind', value: v, checked: v === kind, disabled: v === 'passkey' && !passkeyPossible(), onchange: () => { kind = v; draw(); } }),
+    const pick = h('fieldset', { class: 'pick' }, h('legend', {}, 'Choose how you unlock on every device'), kinds.map(([v, label, text]) =>
+      h('label', {}, h('input', { type: 'radio', name: 'kind', value: v, checked: v === kind, onchange: () => { kind = v; draw(); } }),
         h('span', {}, h('strong', {}, label), h('span', { class: 'small' }, text)))));
     const again = input('again', { type: 'password' });
     const own = input('own', { type: 'password', oninput: judge });
@@ -277,13 +276,19 @@ export function setupScreen(oldConfig) {
           h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: roll }, 'Give me another'), copyButton('Copy the words', () => done.words)),
           h('p', {}, 'Save it in a password manager or write it on paper now, before you go on. Do not take a screenshot.'),
           secretField('Type it back, to prove you have it', again).el);
-      } else if (kind === 'own') {
+      } else {
         fill(area,
           h('p', { class: 'warn' }, 'The locked token is public. Anyone can try guesses against it with no limit, and your passphrase is the only protection. The checks cannot know what is personal to you: avoid names, places and quotes that people connect with you.'),
           field('Your passphrase', own), verdict, field('Type it again', again),
           h('label', { class: 'tick' }, showBox, 'Show what I type'));
-      } else fill(area, h('p', {}, 'When you press the button below, your browser asks you to make a passkey named "DropYourFiles". It works only on ', h('strong', {}, location.host), '.'));
+      }
     }
+
+    // An extra way in, never the only one: a passkey can be tied to one device, and the files are for all of them.
+    const keyBox = h('input', { type: 'checkbox', id: 'withkey' });
+    const keyPick = passkeyPossible() ? h('fieldset', { class: 'pick' }, h('legend', {}, 'Add a passkey too? (optional)'),
+      h('label', {}, keyBox, h('span', {}, h('strong', {}, 'Also unlock with fingerprint, face or PIN'),
+        h('span', { class: 'small' }, 'Quick on this device. What you chose above still works everywhere. You can also add passkeys later, one for each device.')))) : null;
 
     const encBox = h('input', { type: 'checkbox', id: 'enc', onchange: drawEnc });
     const listBox = h('input', { type: 'checkbox', id: 'readmelist' });
@@ -339,7 +344,7 @@ export function setupScreen(oldConfig) {
       return old.fileKey;
     }
 
-    fill(el, pick, area,
+    fill(el, pick, area, keyPick,
       h('fieldset', { class: 'pick' }, h('legend', {}, 'Encrypt the files too? (optional)'),
         h('label', {}, encBox, h('span', {}, h('strong', {}, 'Encrypt files and their names before upload'),
           h('span', { class: 'small' }, 'Off: you can open your files on GitHub, and so can GitHub. On: only this page can read them.')))),
@@ -349,7 +354,7 @@ export function setupScreen(oldConfig) {
         if (kind === 'generated') {
           if (tidy(again.value, 'generated') !== done.words) throw new Error('What you typed back is not the same as the six words.');
           how = { kind, passphrase: done.words };
-        } else if (kind === 'own') {
+        } else {
           const why = weaknesses(own.value, names());
           if (why.length) throw new Error(why.join(' '));
           if (tidy(again.value, 'own') !== tidy(own.value, 'own')) throw new Error('The two passphrases are not the same.');
@@ -358,19 +363,22 @@ export function setupScreen(oldConfig) {
         if (done.sealed && !encBox.checked) throw new Error('This repo holds encrypted files. Tick "Encrypt files and their names" and give the old passphrase, or go back and use another repo.');
         const secret = { token: done.token, owner: done.owner, repo: done.repo, expires: done.expires };
         if (encBox.checked) { secret.fileKey = await fileKey(say); if (listBox.checked) secret.readmeList = true; }
-        if (kind === 'passkey') { say('Waiting for your passkey…'); how = { kind, ...(await makePasskey()) }; }
+        // Made before the slow part, while the press of the button still counts. A second try uses the same one.
+        if (keyBox.checked && !done.key) { say('Waiting for your passkey…'); done.key = await makePasskey(); }
         say('Locking…');
         const config = await sealConfig(secret, how, (p) => say(`Locking… ${Math.round(p * 100)}%`));
         // Prove that it opens before anyone relies on it.
-        if (kind !== 'passkey') { say('Testing the lock…'); await openConfig(config, how.passphrase); }
+        say('Testing the lock…');
+        await openConfig(config, how.passphrase);
+        if (keyBox.checked) config.backup = await sealForPasskey(config, secret, done.key.passkey, await passkeyKey(done.key.secret));
         done.recovery = await recovery({ ...secret, setupId: config.setupId }, say);
         done.config = config;
         done.encrypted = encBox.checked;
         for (const i of [token, own, again, oldPass]) i.value = '';
         done.gh?.stop();
-        done.gh = done.token = done.words = null;
+        done.gh = done.token = done.words = done.key = null;
         words.textContent = '';
-        open(4, `${kinds.find(([v]) => v === kind)[1].replace(' (recommended)', '')}${encBox.checked ? ', files encrypted' : ''}`);
+        open(4, `${kinds.find(([v]) => v === kind)[1].replace(' (recommended)', '')}${keyBox.checked ? ', and a passkey' : ''}${encBox.checked ? ', files encrypted' : ''}`);
         steps.slice(0, 4).forEach((x) => x.el.querySelector('.back')?.remove());
       }));
     draw();
@@ -420,7 +428,8 @@ const sheet = (done, site) => h('section', { class: 'print-only' },
   h('p', {}, `Site: ${location.origin}${location.pathname}`),
   h('p', {}, `Files repo: https://github.com/${done.owner}/${done.repo}`),
   h('p', {}, `Set up on ${day(new Date())}. ${done.expires === 'never' ? 'The token never ends.' : `The token ends on ${done.expires || '____________'}.`}`),
-  h('p', {}, done.config.passphraseKind === 'passkey' ? 'Unlocks with the passkey on: ' : 'Passphrase (write it by hand): '),
+  h('p', {}, 'Passphrase (write it by hand): '),
+  done.config.backup ? h('p', {}, 'A passkey opens it too, on the device where setup was done.') : null,
   h('p', { class: 'line' }), h('p', { class: 'line' }),
   h('h2', {}, 'If this sheet or the passphrase may have been seen'),
   h('ol', {},

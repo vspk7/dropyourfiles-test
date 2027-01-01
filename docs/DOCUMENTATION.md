@@ -134,7 +134,7 @@ The easy way: open [the project's page](https://kvsp7.github.io/dropyourfiles/).
    - Under "Repository access" pick "Only select repositories" and choose the files repo. "Copy repo name" on the page copies its name for the search box.
    - "Contents" must say "Read and write".
    - Choose how long the token works: 1, 3 or 6 months, 1 year, or never ending. Paste it on the page and press "Check the token".
-4. **Choose your lock.** Take the six random words (recommended), your own passphrase, or a passkey only. Write the words down and type them back. The recovery code is already ticked. File encryption is optional.
+4. **Choose your lock.** Take the six random words (recommended) or your own passphrase. A passkey for this device is an optional extra. Write the words down and type them back. The recovery code is already ticked. File encryption is optional.
 5. **Add the config file to your site.** GitHub opens with `dropyourfiles-config.json` filled in. Press "Commit changes", then come back and press "Is it in place?".
 
 GitHub Pages can show an older copy for about 10 minutes. Press Ctrl+Shift+R if the page does not change.
@@ -302,7 +302,7 @@ The project was called dropnest until the end of 2026. Setups from that time kee
 
 ## Testing and publishing changes
 
-On 29 December 2026 all 389 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
+On 29 December 2026 all 392 browser checks and 12 unit tests passed. They run against a pretend GitHub, so they do not prove how the real one behaves.
 
 | Command | What it does |
 | --- | --- |

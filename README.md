@@ -82,12 +82,13 @@ On your new page, confirm that the site is yours, then follow the link to create
    |---|---|
    | **Generate a passphrase** (recommended) | Strong protection without having to think of anything. You get six random words. |
    | **Choose your own** | A passphrase you already have in mind. At least 16 characters, with a strength check. |
-   | **Use a passkey only** | Fingerprint, face or PIN, with nothing to remember. |
 
-2. Leave the recovery code ticked. It lets you back in if you forget the passphrase.
-3. Optionally, turn on file encryption. Files are then unreadable to GitHub, but are lost if you lose both
+2. Optionally, tick **Also unlock with fingerprint, face or PIN** to add a passkey for this device. The
+   passphrase still works everywhere.
+3. Leave the recovery code ticked. It lets you back in if you forget the passphrase.
+4. Optionally, turn on file encryption. Files are then unreadable to GitHub, but are lost if you lose both
    the passphrase and your passkeys. No recovery code is available in this mode.
-4. Press **Lock the token**.
+5. Press **Lock the token**.
 
 > [!IMPORTANT]
 > **Write your passphrase down** before you continue, and keep it somewhere safe.

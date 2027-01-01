@@ -108,7 +108,7 @@ async function toLockStep(page) {
   await toTokenStep(page);
   await page.getByLabel('Token', { exact: true }).fill(who.token);
   await btn(page, 'Check the token').click();
-  await page.locator('.words').or(page.getByText('How do you want to unlock?')).first().waitFor();
+  await page.locator('.words').or(page.getByText('Choose how you unlock on every device')).first().waitFor();
 }
 async function finishSetup(page) {
   await btn(page, 'Lock the token').click();
@@ -1106,7 +1106,7 @@ await part('setup on a github.io address', async () => {
   await G.getByLabel('Token', { exact: true }).fill(who.token);
   await btn(G, 'Check the token').click();
   ok(await G.getByRole('button', { name: 'Change' }).nth(1).isDisabled(), 'nothing can be changed while the token is being checked');
-  await G.getByText('How do you want to unlock?').waitFor();
+  await G.getByText('Choose how you unlock on every device').waitFor();
   fake.set = {};
   await generated(G);
   let branch = 'main';
@@ -1198,7 +1198,7 @@ await part('setup: how long the token works', async () => {
   await shot(L, '40-never');
   await L.getByLabel('Token', { exact: true }).fill(who.token);
   await btn(L, 'Check the token').click();
-  await L.getByText('How do you want to unlock?').waitFor();
+  await L.getByText('Choose how you unlock on every device').waitFor();
   await generated(L);
   await finishSetup(L);
   ok(/The token never ends/.test(await L.locator('.print-only').textContent()), 'the printed sheet says it too');
@@ -1330,7 +1330,7 @@ await part('file encryption', async () => {
   await E.getByRole('button', { name: 'Change' }).nth(2).click();
   await E.getByLabel('Token', { exact: true }).fill(fake.token);
   await btn(E, 'Check the token').click();
-  await E.getByText('How do you want to unlock?').waitFor();
+  await E.getByText('Choose how you unlock on every device').waitFor();
   await E.getByLabel('Old config file').setInputFiles(good);
   await E.locator('#oldpass').fill(first.pass);
   if (await E.getByLabel('Still keep a readable list').isVisible()) await E.getByLabel('Still keep a readable list').check();
@@ -1370,9 +1370,14 @@ await part('passkey', async () => {
   const cdp = await K.context().newCDPSession(K);
   await cdp.send('WebAuthn.enable');
   const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, hasPrf: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  // Setup offers no lock with only a passkey any more. Sites that have one must keep working.
   await toLockStep(K);
-  await K.getByRole('radio', { name: /Use a passkey/ }).check();
-  await finishSetup(K);
+  ok((await K.getByRole('radio').count()) === 2 && await K.getByLabel('Also unlock with fingerprint').isVisible() && !(await K.getByLabel('Also unlock with fingerprint').isChecked()), 'setup offers two kinds of passphrase, and a passkey only as an extra');
+  await shot(K, '47-lock-step');
+  config = await K.evaluate(async (w) => {
+    const l = await import('./lock.js');
+    return JSON.stringify(await l.sealConfig({ token: w.token, owner: w.owner, repo: w.repo, expires: null }, { kind: 'passkey', ...(await l.makePasskey()) }));
+  }, { token: who.token, owner: who.owner, repo: who.repo });
   const c = JSON.parse(config);
   ok(c.passphraseKind === 'passkey' && !c.kdf && c.passkey.credId, 'a passkey config holds no passphrase lock');
   await K.goto(URL0);
@@ -1393,6 +1398,31 @@ await part('passkey', async () => {
   await K.locator('.note.bad').waitFor({ timeout: 70000 });
   ok(await K.getByRole('button', { name: /^Lost your passkey/ }).isVisible(), 'without the passkey there is a way back to setup');
   await K.context().close();
+});
+
+await part('setup with a passkey as an extra', async () => {
+  fake.reset();
+  config = null;
+  const X = await computer();
+  lastPage = X;
+  const cdp = await X.context().newCDPSession(X);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, hasPrf: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  await toLockStep(X);
+  await generated(X);
+  await X.getByLabel('Also unlock with fingerprint').check();
+  await X.getByLabel('Encrypt files and their names').check();
+  await finishSetup(X);
+  ok(JSON.parse(config).backup?.credId && JSON.parse(config).passphraseKind === 'generated', 'one file holds both locks');
+  await X.goto(URL0);
+  await btn(X, 'Unlock with your passkey').click();
+  await X.getByRole('tab', { name: 'Drop your files' }).waitFor();
+  await dropIt(X, 'both', [F('b.txt', 'b')]);
+  await btn(X, 'Lock').click();
+  await unlock(X, PASS);
+  await view(X);
+  ok(await X.locator('.drop h2', { hasText: 'both' }).isVisible(), 'the passkey and the words open the same encrypted files');
+  await X.context().close();
 });
 
 await part('words and a passkey together', async () => {
